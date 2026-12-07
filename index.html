@@ -574,20 +574,6 @@ body.manage-mode .manage-box{display:block}
     </div>
   </div>
 
-  <div class="card c-light" onclick="openForm('light')">
-    <div class="bar"></div>
-    <div class="inner">
-      <div class="emoji">💡</div>
-      <div>
-        <h3>照度與溫濕度</h3>
-        <div class="en-name">Lighting &amp; Climate</div>
-        <p>活動室 350～700 Lux・備餐檯／洗衫區 200 Lux 以上<br>各班室溫與相對濕度</p>
-        <div class="st" id="st-light"></div>
-      </div>
-      <div class="arrow">→</div>
-    </div>
-  </div>
-
   <!-- ===== 02 每週 ===== -->
   <div class="section-head mt">
     <div><span class="num">02</span><span class="label">WEEKLY 每週</span></div>
@@ -636,6 +622,20 @@ body.manage-mode .manage-box{display:block}
     </div>
   </div>
 
+  <div class="card c-light" onclick="openForm('light')">
+    <div class="bar"></div>
+    <div class="inner">
+      <div class="emoji">💡</div>
+      <div>
+        <h3>照度與溫濕度</h3>
+        <div class="en-name">Lighting &amp; Climate</div>
+        <p>每週量一次・活動室 350～700 Lux・備餐檯／洗衫區 200 Lux 以上<br>各班室溫與相對濕度</p>
+        <div class="st" id="st-light"></div>
+      </div>
+      <div class="arrow">→</div>
+    </div>
+  </div>
+
   <!-- ===== 03 每月 ===== -->
   <div class="section-head mt">
     <div><span class="num">03</span><span class="label">MONTHLY 每月</span></div>
@@ -665,20 +665,6 @@ body.manage-mode .manage-box{display:block}
         <div class="en-name">Toys, Books &amp; Rotation Check</div>
         <p>教玩具：每班每月至少一次・撤下／新放入・更換前後照片<br>圖書：財產清冊挑書・五項檢查・處置與後續處理</p>
         <div class="st" id="st-rotate"></div>
-      </div>
-      <div class="arrow">→</div>
-    </div>
-  </div>
-
-  <div class="card c-firstaid" onclick="openFirstAid()">
-    <div class="bar"></div>
-    <div class="inner">
-      <div class="emoji">🩹</div>
-      <div>
-        <h3>急救箱耗材檢核</h3>
-        <div class="en-name">First-Aid Kit Monthly Check</div>
-        <p>耗材數量（含容量／尺寸）・各批效期・補充處置<br>急救箱內容照片必附（訪視 衛_9・稽查 6-3）</p>
-        <div class="st" id="st-firstaid"></div>
       </div>
       <div class="arrow">→</div>
     </div>
@@ -725,9 +711,29 @@ body.manage-mode .manage-box{display:block}
     </div>
   </div>
 
-  <!-- ===== 04 其他 ===== -->
+  <!-- ===== 04 每季 ===== -->
   <div class="section-head mt">
-    <div><span class="num">04</span><span class="label">OTHER 其他</span></div>
+    <div><span class="num">04</span><span class="label">QUARTERLY 每季</span></div>
+    <span class="note" id="sum-quarterly">quarterly check</span>
+  </div>
+
+  <div class="card c-firstaid" onclick="openFirstAid()">
+    <div class="bar"></div>
+    <div class="inner">
+      <div class="emoji">🩹</div>
+      <div>
+        <h3>急救箱耗材檢核</h3>
+        <div class="en-name">First-Aid Kit Quarterly Check</div>
+        <p>每季至少一次・耗材數量（含容量／尺寸）・各批效期・補充處置<br>急救箱內容照片必附（訪視 衛_9・稽查 6-3）</p>
+        <div class="st" id="st-firstaid"></div>
+      </div>
+      <div class="arrow">→</div>
+    </div>
+  </div>
+
+  <!-- ===== 05 其他 ===== -->
+  <div class="section-head mt">
+    <div><span class="num">05</span><span class="label">OTHER 其他</span></div>
     <span class="note">as needed</span>
   </div>
 
@@ -770,9 +776,9 @@ body.manage-mode .manage-box{display:block}
     </div>
   </div>
 
-  <!-- ===== 05 匯出 ===== -->
+  <!-- ===== 06 匯出 ===== -->
   <div class="section-head mt">
-    <div><span class="num">05</span><span class="label">EXPORT 匯出報表</span></div>
+    <div><span class="num">06</span><span class="label">EXPORT 匯出報表</span></div>
     <span class="note">all forms</span>
   </div>
   <div class="panel" id="xp-all-panel">
@@ -1256,7 +1262,7 @@ body.manage-mode .manage-box{display:block}
     <div class="field"><label>測量日期</label><input type="date" id="light-date"></div>
     <div class="field"><label>部門</label><div class="chips" id="light-dept-chips"></div></div>
     <div class="field">
-      <label>各場所測量值<span class="hint">只填今天有量的場所</span></label>
+      <label>各場所測量值<span class="hint">每週量一次；只填這次有量的場所</span></label>
       <div id="light-rows"><span class="chips-empty">請先選擇部門</span></div>
     </div>
     <div class="field">
@@ -1359,7 +1365,7 @@ body.manage-mode .manage-box{display:block}
 </div>
 <div id="vs-print-sheet"></div>
 
-<!-- ===== 急救箱耗材檢核（每月） ===== -->
+<!-- ===== 急救箱耗材檢核（每季，v4.19） ===== -->
 <div class="form-view" id="view-firstaid">
   <div class="back-bar">
     <button class="back-btn" onclick="goHome()">‹ 返回</button>
@@ -1367,7 +1373,7 @@ body.manage-mode .manage-box{display:block}
   </div>
   <div class="panel">
     <div class="rot-by">檢核人員：<b id="fa-by-name"></b>（依您的 LINE 帳號自動帶入）</div>
-    <div class="field"><label>月份</label><input type="month" id="fa-month"></div>
+    <div class="field"><label>紀錄月份<span class="hint">每季（1–3／4–6／7–9／10–12 月）至少檢核一次</span></label><input type="month" id="fa-month"></div>
     <div class="field"><label>檢核日期</label><input type="date" id="fa-date"></div>
     <div class="field"><label>部門</label><div class="chips" id="fa-dept-chips"></div></div>
     <div class="field"><label>急救箱位置<span class="hint">例如：托嬰部辦公室、2F 走廊</span></label><input type="text" id="fa-location" maxlength="40" placeholder="托嬰部辦公室"></div>
@@ -1583,6 +1589,7 @@ body.manage-mode .manage-box{display:block}
  * v3.1：教玩具輪替紀錄（每班每月；財產清冊挑選＋自製教具、更換前後照片）
  * v3.2：急救箱 15 項耗材檢核（每月；原在合規台表單，改由表格中心填寫、合規台讀取 FirstAid_Check）
  * v3.4：消毒水濃度改為 漂白水 1000／5000ppm、次氯酸水 中濃度 100ppm
+ * v4.19：照度與溫濕度移到「每週」；急救箱耗材檢核移到新區「04 每季」（其他→05、匯出→06；後端 Compliance.gs v1.4、FirstAid.gs v1.4）
  * v4.18：訪客掃門口 QR code 免登入自行登記（公開頁 /visitor/）；園長／主任可產生、列印、換新各部門 QR；老師端加手機欄（選填）；後端 Visitor.gs v1.1
  * v4.17：新增「訪客出入實名制登記表」（日期／進入／離開時間下拉、姓名、來訪事由；同頁附門禁管理辦法；尚未離開清單可一鍵補登；後端 Visitor.gs v1.0）
  * v4.16：財產清冊「匯出部門」改為膠囊按鈕（全部／托嬰部／幼兒部），匯出按鈕獨立一列
@@ -3759,6 +3766,8 @@ function renderCompliance(c) {
   document.getElementById('sum-daily').textContent = md(c.today) + ' today';
   document.getElementById('sum-weekly').textContent = md(c.week[0]) + '–' + md(c.week[1]);
   document.getElementById('sum-monthly').textContent = c.month.replace('/', '.');
+  var qm = c.month.split('/');
+  document.getElementById('sum-quarterly').textContent = qm[0] + ' Q' + Math.ceil(+qm[1] / 3);
   var D = c.daily, W = c.weekly, M = c.monthly;
 
   if (Array.isArray(D.fridge) && D.fridge.length) {
@@ -3776,10 +3785,11 @@ function renderCompliance(c) {
     setSt('st-sample', sd === D.sample.length ? 'ok' : (sd ? 'part' : 'todo'),
       D.sample.map(function (x) { return x.meal + (x.done ? '✓' : '—'); }).join('　'));
   }
-  if (Array.isArray(D.light)) {
-    var ld = cntDone(D.light), lb = D.light.filter(function (x) { return x.bad; }).length;
-    setSt('st-light', lb ? 'todo' : (ld === D.light.length ? 'ok' : (ld ? 'part' : 'todo')),
-      '今日 ' + ld + '/' + D.light.length + ' 處' + (lb ? '・' + lb + ' 處未達標' : ''));
+  var LT = Array.isArray(W.light) ? W.light : (Array.isArray(D.light) ? D.light : null); // v4.19：照度改每週（後端未更新時退回今日）
+  if (LT) {
+    var ld = cntDone(LT), lb = LT.filter(function (x) { return x.bad; }).length;
+    setSt('st-light', lb ? 'todo' : (ld === LT.length ? 'ok' : (ld ? 'part' : 'todo')),
+      (LT === W.light ? '本週 ' : '今日 ') + ld + '/' + LT.length + ' 處' + (lb ? '・' + lb + ' 處未達標' : ''));
   }
   if (W.cctv && W.cctv.src === 'log' && !W.cctv.error) setSt('st-cctv', W.cctv.done ? 'ok' : 'todo', W.cctv.done ? '本週已巡檢' : '本週尚未巡檢');
   else loadCctvWeekStatus(c.week); // 後端尚未更新時的備援
@@ -4753,7 +4763,8 @@ async function loadFirstAidStatus() {
     var r = await api({ action: 'firstAid', op: 'status', dept: COMP_DEPT });
     if (!r.ok) return;
     setSt('st-firstaid', r.done ? (r.lack ? 'part' : 'ok') : 'todo',
-      r.done ? ('本月已檢核' + (r.lack ? '・缺 ' + r.lack + ' 項' : '・全部齊全')) : '本月尚未檢核');
+      r.quarter ? (r.done ? ('本季已檢核（' + (+String(r.recMonth || '').split(/\D/)[1] || '') + ' 月）' + (r.lack ? '・缺 ' + r.lack + ' 項' : '・全部齊全')) : '本季尚未檢核')
+        : (r.done ? ('本月已檢核' + (r.lack ? '・缺 ' + r.lack + ' 項' : '・全部齊全')) : '本月尚未檢核')); // v4.19：每季（後端舊版退回每月）
   } catch (e) { }
 }
 
