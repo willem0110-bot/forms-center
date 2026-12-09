@@ -1524,7 +1524,7 @@ body.manage-mode .manage-box{display:block}
   </div>
   <div class="tabbar">
     <button id="rot-tab-toy" class="active" onclick="switchRotTab('toy')">教玩具輪替</button>
-    <button id="rot-tab-book" onclick="switchRotTab('book')">圖書更換檢修</button>
+    <button id="rot-tab-book" onclick="switchRotTab('book')">圖書輪替</button>
   </div>
   <div id="rot-toy-wrap">
   <div class="panel">
@@ -1576,7 +1576,7 @@ body.manage-mode .manage-box{display:block}
   </div>
   <div class="panel" id="rotation-recent" style="display:none"></div>
   </div>
-  <!-- v4.8：圖書更換檢修（對應圖書管理總表；書從財產清冊「圖書」類挑選） -->
+  <!-- v4.8：圖書輪替（原圖書更換檢修，v4.22 更名；對應圖書管理總表；書從財產清冊「圖書」類挑選） -->
   <div id="rot-book-wrap" style="display:none">
   <div class="panel">
     <div class="rot-by">檢查／登錄人：<b id="bk-by-name"></b>（依您的 LINE 帳號自動帶入）</div>
@@ -1695,6 +1695,7 @@ body.manage-mode .manage-box{display:block}
  * v3.1：教玩具輪替紀錄（每班每月；財產清冊挑選＋自製教具、更換前後照片）
  * v3.2：急救箱 15 項耗材檢核（每月；原在合規台表單，改由表格中心填寫、合規台讀取 FirstAid_Check）
  * v3.4：消毒水濃度改為 漂白水 1000／5000ppm、次氯酸水 中濃度 100ppm
+ * v4.22：分頁「圖書更換檢修」更名為「圖書輪替」
  * v4.21：「教玩具／圖書輪替檢修紀錄」更名為「教玩具／圖書輪替紀錄」
  * v4.20：新增「請假交辦事項表」（其他區；交辦給代理人→確認收到→逐項打勾→回報；園長／主任看全部；後端 Handover.gs v1.0）
  * v4.19：照度與溫濕度移到「每週」；急救箱耗材檢核移到新區「04 每季」（其他→05、匯出→06；後端 Compliance.gs v1.4、FirstAid.gs v1.4）
@@ -4648,7 +4649,7 @@ async function submitBooks() {
     });
     busy(false);
     if (!res.ok) { toast(res.error === 'UNKNOWN_ACTION' ? '後端尚未更新（BookCheck.gs），請先部署新版本' : (res.message || '送出失敗'), true); return; }
-    toast('✅ ' + res.cls + ' 圖書檢修已記錄 ' + res.n + ' 本（' + esc(res.by) + '）');
+    toast('✅ ' + res.cls + ' 圖書輪替已記錄 ' + res.n + ' 本（' + esc(res.by) + '）');
     state.bk = []; state.bkMeta = null; delete state.photos.bk;
     var pv = document.getElementById('pv-bk'); if (pv) { pv.removeAttribute('src'); pv.style.display = 'none'; }
     renderBkCards();
