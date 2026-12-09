@@ -342,6 +342,37 @@ body.manage-mode .manage-box{display:block}
 .c-light .bar{background:var(--bar-fridge)} .c-light .emoji{background:var(--tint-lavender)}
 .c-pest .bar{background:var(--bar-clean)} .c-pest .emoji{background:var(--tint-mint)}
 .c-visitor .bar{background:var(--accent)} .c-visitor .emoji{background:var(--accent-soft)}
+.c-handover .bar{background:#8A6D3B} .c-handover .emoji{background:#F3EAD7}
+.ho-tabs{display:flex;gap:8px;margin-bottom:14px}
+.ho-tabs button{flex:1;padding:11px 8px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:15px;font-family:inherit;color:var(--ink);cursor:pointer}
+.ho-tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.ho-tabs .cnt{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:999px;background:#fff;color:var(--accent);font-size:12px;font-weight:700}
+.ho-item{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;background:#FFFCF6}
+.ho-item .row1{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.ho-item select{flex:1;padding:8px;font-size:14px}
+.ho-item input[type=date]{flex:1;padding:8px;font-size:14px}
+.ho-item .del{border:none;background:none;color:var(--ink-soft);font-size:18px;cursor:pointer;padding:4px 6px}
+.ho-item textarea{min-height:58px}
+.ho-card{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px;background:#fff}
+.ho-card .hd{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.ho-card .who{font-family:var(--font-title);font-size:16px;font-weight:700;line-height:1.5}
+.ho-card .meta{font-size:13px;color:var(--ink-soft);line-height:1.6;margin-top:2px}
+.ho-pill{flex-shrink:0;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.ho-pill.wait{background:var(--accent-soft);color:var(--accent)}
+.ho-pill.doing{background:#FFF3D6;color:#9A6B00}
+.ho-pill.done{background:#E8F1E5;color:#4E6B44}
+.ho-list{list-style:none;margin:10px 0 4px;padding:0}
+.ho-list li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px dashed var(--line);font-size:14px;line-height:1.55}
+.ho-list li:last-child{border-bottom:none}
+.ho-list input{width:20px;height:20px;margin-top:2px;accent-color:var(--accent);flex-shrink:0}
+.ho-list .cat{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:6px;background:#F3EAD7;color:#6B5426;margin-right:4px}
+.ho-list .by{display:block;font-size:12px;color:var(--ink-soft)}
+.ho-list li.ok .tx{color:var(--ink-soft);text-decoration:line-through}
+.ho-note{font-size:13.5px;line-height:1.7;background:#FFFBF2;border-radius:10px;padding:8px 10px;margin-top:8px;white-space:pre-wrap}
+.ho-note b{display:block;font-size:12.5px;color:var(--accent)}
+.ho-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ho-acts button{flex:1;min-width:110px;margin:0}
+.ho-empty{text-align:center;color:var(--ink-soft);padding:24px 0;font-size:14px}
 .policy{background:#FFFBF2;border:1px solid var(--line);border-radius:14px;padding:16px 16px 12px;margin-bottom:16px}
 .policy h4{font-family:var(--font-title);font-size:16px;text-align:center;letter-spacing:.2em;margin-bottom:10px}
 .policy p{font-size:13.5px;line-height:1.75;margin-bottom:8px}
@@ -746,6 +777,20 @@ body.manage-mode .manage-box{display:block}
         <h3>訪客出入實名制登記</h3>
         <div class="en-name">Visitor Sign-in Log</div>
         <p>日期・進入／離開時間・姓名・來訪事由<br>同頁附門禁管理辦法</p>
+      </div>
+      <div class="arrow">→</div>
+    </div>
+  </div>
+
+  <div class="card c-handover" onclick="openHandover()">
+    <div class="bar"></div>
+    <div class="inner">
+      <div class="emoji">📝</div>
+      <div>
+        <h3>請假交辦事項表</h3>
+        <div class="en-name">Leave Handover</div>
+        <p>請假前把班級工作逐項交給代理人<br>代理人確認收到・逐項打勾・回報</p>
+        <div class="st" id="st-handover"></div>
       </div>
       <div class="arrow">→</div>
     </div>
@@ -1300,6 +1345,66 @@ body.manage-mode .manage-box{display:block}
   <div class="panel" id="pest-recent" style="display:none"></div>
 </div>
 
+<!-- ===== 請假交辦事項表（v4.20） ===== -->
+<div class="form-view" id="view-handover">
+  <div class="back-bar">
+    <button class="back-btn" onclick="goHome()">‹ 返回</button>
+    <span class="form-title">請假交辦事項表<span class="en-name">Leave Handover</span></span>
+  </div>
+  <div class="ho-tabs">
+    <button id="ho-tab-new" class="on" onclick="hoTab('new')">✍️ 新增交辦</button>
+    <button id="ho-tab-list" onclick="hoTab('list')">📋 交辦紀錄<span class="cnt" id="ho-cnt" style="display:none"></span></button>
+  </div>
+
+  <div id="ho-new">
+    <div class="panel">
+      <div class="rot-by">請假人：<b id="ho-by-name"></b>（依您的 LINE 帳號自動帶入）<br><span style="font-size:12.5px">請假申請仍請到「教師出缺勤系統」送出；本表只用來把工作交接給代理人。</span></div>
+      <div class="field"><label>部門</label><div class="chips" id="ho-dept-chips"></div></div>
+      <div class="field"><label>班級</label><div class="chips" id="ho-class-chips"></div></div>
+      <div class="field"><label>假別</label><div class="chips" id="ho-type-chips"></div></div>
+      <div class="field-row">
+        <div class="field"><label>請假起日</label><input type="date" id="ho-from" onchange="hoDatesChanged()"></div>
+        <div class="field"><label>請假迄日</label><input type="date" id="ho-to" onchange="hoDatesChanged()"></div>
+      </div>
+      <div class="field" id="ho-slot-field"><label>時段<span class="hint">只請一天時可選半天</span></label><div class="chips" id="ho-slot-chips"></div></div>
+      <div class="field">
+        <label>職務代理人</label>
+        <select id="ho-agent"><option value="">載入名單中…</option></select>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="field" style="margin-bottom:6px">
+        <label>交辦事項<span class="hint">一項一件事；可加完成期限</span></label>
+        <div class="chips" id="ho-quick" style="margin-bottom:10px"></div>
+        <div id="ho-items"></div>
+        <button class="secondary-btn" onclick="hoAddItem()">＋ 再加一項</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="field">
+        <label>幼兒照護提醒<span class="hint">過敏、托藥、情緒安撫、午睡、如廁等重點</span></label>
+        <textarea id="ho-care" maxlength="1000" placeholder="例如：小安對蛋過敏，點心請改替代餐；樂樂午睡前需要抱抱安撫"></textarea>
+      </div>
+      <div class="field">
+        <label>家長溝通事項<span class="hint">需要回覆或轉達家長的事</span></label>
+        <textarea id="ho-parent" maxlength="1000" placeholder="例如：週三提醒家長帶換洗衣物；回覆小宇媽媽關於午餐的問題"></textarea>
+      </div>
+      <div class="field">
+        <label>物品／資料位置</label>
+        <textarea id="ho-where" maxlength="500" placeholder="例如：教案在班級櫃第二層藍色資料夾；托藥單在教室門口文件夾"></textarea>
+      </div>
+      <button class="submit-btn" onclick="submitHandover()">送出交辦</button>
+    </div>
+  </div>
+
+  <div id="ho-listwrap" style="display:none">
+    <div class="chips" id="ho-filter" style="margin-bottom:12px"></div>
+    <div id="ho-list"></div>
+  </div>
+</div>
+
 <!-- ===== 訪客出入實名制登記（v4.17） ===== -->
 <div class="form-view" id="view-visitor">
   <div class="back-bar">
@@ -1590,6 +1695,7 @@ body.manage-mode .manage-box{display:block}
  * v3.1：教玩具輪替紀錄（每班每月；財產清冊挑選＋自製教具、更換前後照片）
  * v3.2：急救箱 15 項耗材檢核（每月；原在合規台表單，改由表格中心填寫、合規台讀取 FirstAid_Check）
  * v3.4：消毒水濃度改為 漂白水 1000／5000ppm、次氯酸水 中濃度 100ppm
+ * v4.20：新增「請假交辦事項表」（其他區；交辦給代理人→確認收到→逐項打勾→回報；園長／主任看全部；後端 Handover.gs v1.0）
  * v4.19：照度與溫濕度移到「每週」；急救箱耗材檢核移到新區「04 每季」（其他→05、匯出→06；後端 Compliance.gs v1.4、FirstAid.gs v1.4）
  * v4.18：訪客掃門口 QR code 免登入自行登記（公開頁 /visitor/）；園長／主任可產生、列印、換新各部門 QR；老師端加手機欄（選填）；後端 Visitor.gs v1.1
  * v4.17：新增「訪客出入實名制登記表」（日期／進入／離開時間下拉、姓名、來訪事由；同頁附門禁管理辦法；尚未離開清單可一鍵補登；後端 Visitor.gs v1.0）
@@ -1905,7 +2011,8 @@ var EXPORT_FORMS = [
   { form: 'pest', title: '病媒防制與衛生檢核' }, { form: 'cctv', title: '監視器與影像管理' },
   { form: 'infection', title: '衛生保健與感控月檢' }, { form: 'firstaid', title: '急救箱耗材檢核' },
   { form: 'rotation', title: '教玩具輪替' }, { form: 'books', title: '圖書管理總表' }, { form: 'finance', title: '收退費對帳', manager: true },
-  { form: 'toy', title: '教玩具檢修' }, { form: 'visitor', title: '訪客出入登記' }
+  { form: 'toy', title: '教玩具檢修' }, { form: 'visitor', title: '訪客出入登記' },
+  { form: 'handover', title: '請假交辦事項', manager: true }
 ];
 function xpTitle(form) { var f = EXPORT_FORMS.filter(function (x) { return x.form === form; })[0]; return f ? f.title : form; }
 function xpDeptOpts() {
@@ -3523,6 +3630,247 @@ function clearPhoto(key) {
 function afterSubmit() { state.compDirty = true; }
 
 /* ============================================================
+ * v4.20：請假交辦事項表（後端 Handover.gs：action=handover）
+ *   請假人填交辦 → 代理人「確認收到」→ 逐項打勾（全部完成＝已完成）→ 回報說明
+ *   園長／主任看得到全部；請假人與代理人只看自己的
+ * ============================================================ */
+var HO_TYPES = ['事假', '病假', '特休', '公假', '喪假', '婚假', '產假／陪產假', '家庭照顧假', '生理假', '其他'];
+var HO_SLOTS = ['全天', '上午', '下午'];
+var HO_CATS = ['班級作息', '幼兒照護', '家長聯繫', '教學活動', '行政文件', '環境清潔', '其他'];
+var HO_QUICK = [
+  ['班級作息', '帶班作息與轉銜（點名、點心、戶外、午睡）'],
+  ['幼兒照護', '托藥／給藥並登記'],
+  ['幼兒照護', '午睡巡視與紀錄'],
+  ['行政文件', '填寫托嬰日誌／聯絡簿'],
+  ['家長聯繫', '放學接送交接與家長轉達'],
+  ['環境清潔', '每日清潔消毒紀錄'],
+  ['教學活動', '依教案進行當日活動']
+];
+function hoState() { if (!state.ho) state.ho = { items: [], list: [], filter: 'todo', staff: null }; return state.ho; }
+function hoVal(id) { return document.getElementById(id).value.trim(); }
+async function openHandover() {
+  var H = hoState();
+  document.getElementById('ho-by-name').textContent = (state.user && state.user.name) || '';
+  if (!state.hoDept) state.hoDept = (state.user && deptOf(state.user.dept) ? state.user.dept : defaultDept());
+  if (!state.hoType) state.hoType = '事假';
+  if (!state.hoSlot) state.hoSlot = '全天';
+  renderDeptChips('ho-dept-chips', 'hoDept', function () { state.hoClass = ''; hoRenderClasses(); hoFillAgents(); });
+  hoRenderClasses();
+  renderChips('ho-type-chips', HO_TYPES, 'hoType');
+  renderChips('ho-slot-chips', HO_SLOTS, 'hoSlot');
+  var t = vsYmd(0);
+  if (!document.getElementById('ho-from').value) { document.getElementById('ho-from').value = t; document.getElementById('ho-to').value = t; }
+  hoDatesChanged();
+  if (!H.items.length) H.items = [{ cat: '班級作息', text: '', due: '' }];
+  hoRenderItems();
+  var q = document.getElementById('ho-quick'); q.innerHTML = '';
+  HO_QUICK.forEach(function (x) {
+    q.appendChild(chipBtn('＋' + x[1].split('（')[0], false, function () { hoSyncItems(); var H2 = hoState();
+      var empty = H2.items.filter(function (it) { return !it.text.trim(); })[0];
+      if (empty) { empty.cat = x[0]; empty.text = x[1]; } else H2.items.push({ cat: x[0], text: x[1], due: '' });
+      hoRenderItems(); }));
+  });
+  openForm('handover');
+  hoTab(H.tab || 'new');
+  if (!H.staff) {
+    try {
+      var res = await api({ action: 'handover', op: 'staff' });
+      if (!res.ok) { toast(res.error === 'UNKNOWN_ACTION' ? '後端尚未更新（Handover.gs），請先部署新版本' : (res.message || '名單讀取失敗'), true); return; }
+      H.staff = res.staff || [];
+    } catch (e) { toast('連線失敗，請再試一次', true); return; }
+  }
+  hoFillAgents();
+}
+function hoRenderClasses() {
+  var d = deptOf(state.hoDept), wrap = document.getElementById('ho-class-chips');
+  if (!d) { wrap.innerHTML = '<span class="chips-empty">請先選擇部門</span>'; return; }
+  var opts = d.classes.filter(function (c) { return c !== '公共區域'; }).concat(['行政']);
+  if (opts.indexOf(state.hoClass) === -1) state.hoClass = '';
+  renderChips('ho-class-chips', opts, 'hoClass');
+}
+function hoFillAgents() {
+  var H = hoState(), sel = document.getElementById('ho-agent'), cur = sel.value;
+  if (!H.staff) return;
+  var same = H.staff.filter(function (s) { return s.dept === state.hoDept; });
+  var other = H.staff.filter(function (s) { return s.dept !== state.hoDept; });
+  var opt = function (s) { return '<option value="' + esc(s.k) + '">' + esc(s.name) + (s.role ? '（' + esc(s.role) + '）' : '') + '</option>'; };
+  sel.innerHTML = '<option value="">請選擇代理人</option>'
+    + (same.length ? '<optgroup label="' + esc(state.hoDept) + '">' + same.map(opt).join('') + '</optgroup>' : '')
+    + (other.length ? '<optgroup label="其他部門">' + other.map(opt).join('') + '</optgroup>' : '');
+  if (cur) sel.value = cur;
+}
+function hoDatesChanged() {
+  var f = document.getElementById('ho-from'), t = document.getElementById('ho-to');
+  if (f.value && (!t.value || t.value < f.value)) t.value = f.value;
+  var one = f.value && f.value === t.value;
+  document.getElementById('ho-slot-field').style.display = one ? '' : 'none';
+  if (!one) { state.hoSlot = '全天'; renderChips('ho-slot-chips', HO_SLOTS, 'hoSlot'); }
+}
+function hoSyncItems() {
+  var H = hoState();
+  H.items.forEach(function (it, i) {
+    var c = document.getElementById('ho-it-cat-' + i); if (!c) return;
+    it.cat = c.value; it.text = document.getElementById('ho-it-tx-' + i).value; it.due = document.getElementById('ho-it-due-' + i).value;
+  });
+}
+function hoRenderItems() {
+  var H = hoState(), box = document.getElementById('ho-items');
+  box.innerHTML = H.items.map(function (it, i) {
+    return '<div class="ho-item"><div class="row1"><select id="ho-it-cat-' + i + '">'
+      + HO_CATS.map(function (c) { return '<option' + (c === it.cat ? ' selected' : '') + '>' + c + '</option>'; }).join('')
+      + '</select><input type="date" id="ho-it-due-' + i + '" value="' + esc(it.due || '') + '" title="完成期限（可不填）">'
+      + '<button class="del" onclick="hoDelItem(' + i + ')" aria-label="刪除這一項">✕</button></div>'
+      + '<textarea id="ho-it-tx-' + i + '" maxlength="300" placeholder="第 ' + (i + 1) + ' 項：要代理人做什麼">' + esc(it.text) + '</textarea></div>';
+  }).join('');
+}
+function hoAddItem() { hoSyncItems(); hoState().items.push({ cat: '其他', text: '', due: '' }); hoRenderItems(); }
+function hoDelItem(i) {
+  hoSyncItems(); var H = hoState();
+  H.items.splice(i, 1);
+  if (!H.items.length) H.items.push({ cat: '班級作息', text: '', due: '' });
+  hoRenderItems();
+}
+async function submitHandover() {
+  hoSyncItems();
+  var H = hoState();
+  var items = H.items.filter(function (it) { return it.text.trim(); })
+    .map(function (it) { return { cat: it.cat, text: it.text.trim(), due: it.due ? fromInputDate(it.due) : '' }; });
+  if (!state.hoDept) { toast('請選擇部門', true); return; }
+  if (!state.hoClass) { toast('請選擇班級', true); return; }
+  if (!state.hoType) { toast('請選擇假別', true); return; }
+  var from = hoVal('ho-from'), to = hoVal('ho-to') || from;
+  if (!from) { toast('請選擇請假起日', true); return; }
+  if (to < from) { toast('迄日不能早於起日', true); return; }
+  var agentKey = document.getElementById('ho-agent').value;
+  if (!agentKey) { toast('請選擇職務代理人', true); return; }
+  if (!items.length) { toast('請至少填寫一項交辦事項', true); return; }
+  busy(true);
+  try {
+    var res = await api({ action: 'handover', op: 'submit', dept: state.hoDept, cls: state.hoClass, type: state.hoType,
+      from: fromInputDate(from), to: fromInputDate(to), slot: state.hoSlot || '全天', agentKey: agentKey, items: items,
+      care: hoVal('ho-care'), parent: hoVal('ho-parent'), where: hoVal('ho-where') });
+    busy(false);
+    if (!res.ok) { toast(res.message || '送出失敗', true); return; }
+    toast('✅ 已交辦給 ' + res.agent + '，請提醒對方到表格中心「確認收到」');
+    H.items = [{ cat: '班級作息', text: '', due: '' }];
+    ['ho-care', 'ho-parent', 'ho-where'].forEach(function (id) { document.getElementById(id).value = ''; });
+    document.getElementById('ho-agent').value = '';
+    hoRenderItems();
+    H.filter = 'mine';
+    hoTab('list');
+  } catch (e) { busy(false); toast('連線失敗，請再試一次', true); }
+}
+function hoTab(t) {
+  var H = hoState(); H.tab = t;
+  document.getElementById('ho-tab-new').className = t === 'new' ? 'on' : '';
+  document.getElementById('ho-tab-list').className = t === 'list' ? 'on' : '';
+  document.getElementById('ho-new').style.display = t === 'new' ? '' : 'none';
+  document.getElementById('ho-listwrap').style.display = t === 'list' ? '' : 'none';
+  if (t === 'list') loadHandovers();
+}
+async function loadHandovers() {
+  var H = hoState(), box = document.getElementById('ho-list');
+  box.innerHTML = '<div class="ho-empty">讀取中…</div>';
+  try {
+    var res = await api({ action: 'handover', op: 'list' });
+    if (!res.ok) { box.innerHTML = '<div class="ho-empty">' + esc(res.error === 'UNKNOWN_ACTION' ? '後端尚未更新（Handover.gs），請先部署新版本' : (res.message || '讀取失敗')) + '</div>'; return; }
+    H.list = res.items || []; H.mgr = !!res.mgr;
+    hoRenderList();
+  } catch (e) { box.innerHTML = '<div class="ho-empty">連線失敗，請重新整理</div>'; }
+}
+function hoRenderList() {
+  var H = hoState();
+  var todo = H.list.filter(function (x) { return x.isAgent; });
+  var mine = H.list.filter(function (x) { return x.isOwner; });
+  var pend = todo.filter(function (x) { return x.status === '待確認'; }).length;
+  var cnt = document.getElementById('ho-cnt');
+  cnt.style.display = pend ? '' : 'none'; cnt.textContent = pend;
+  var tabs = [['todo', '交辦給我 (' + todo.length + ')'], ['mine', '我交辦的 (' + mine.length + ')']];
+  if (H.mgr) tabs.push(['all', '全部 (' + H.list.length + ')']);
+  if (!tabs.some(function (t) { return t[0] === H.filter; })) H.filter = 'todo';
+  var f = document.getElementById('ho-filter'); f.innerHTML = '';
+  tabs.forEach(function (t) { f.appendChild(chipBtn(t[1], H.filter === t[0], function () { H.filter = t[0]; hoRenderList(); })); });
+  var rows = H.filter === 'todo' ? todo : H.filter === 'mine' ? mine : H.list;
+  var box = document.getElementById('ho-list');
+  if (!rows.length) { box.innerHTML = '<div class="ho-empty">' + (H.filter === 'todo' ? '目前沒有交辦給您的事項' : H.filter === 'mine' ? '您還沒有建立交辦' : '近期沒有交辦紀錄') + '</div>'; return; }
+  box.innerHTML = rows.map(function (x) { return hoCardHtml(x, H.list.indexOf(x)); }).join('');
+}
+function hoMD(s) { var p = String(s || '').split('/'); return p.length === 3 ? (+p[1]) + '/' + (+p[2]) : s; }
+function hoCardHtml(x, i) {
+  var pill = x.status === '待確認' ? 'wait' : x.status === '已完成' ? 'done' : 'doing';
+  var canTick = (x.isAgent && x.status !== '待確認') || x.isOwner || x.isMgr;
+  var days = x.from === x.to ? hoMD(x.from) + (x.slot && x.slot !== '全天' ? ' ' + x.slot : '') : hoMD(x.from) + '～' + hoMD(x.to);
+  var doneN = x.items.filter(function (it) { return it.done; }).length;
+  var h = '<div class="ho-card"><div class="hd"><div><div class="who">' + esc(x.owner) + ' → ' + esc(x.agent) + '</div>'
+    + '<div class="meta">' + esc(days) + '・' + esc(x.type) + '・' + esc(x.dept) + ' ' + esc(x.cls)
+    + '<br>完成 ' + doneN + '/' + x.items.length + ' 項' + (x.ackAt ? '・' + esc(x.ackAt.slice(5, 16)) + ' 確認收到' : '') + '</div></div>'
+    + '<span class="ho-pill ' + pill + '">' + esc(x.status) + '</span></div><ul class="ho-list">';
+  x.items.forEach(function (it, j) {
+    h += '<li class="' + (it.done ? 'ok' : '') + '"><input type="checkbox"' + (it.done ? ' checked' : '') + (canTick ? '' : ' disabled')
+      + ' onchange="hoTick(' + i + ',' + j + ',this.checked)"><div><span class="cat">' + esc(it.cat) + '</span><span class="tx">' + esc(it.text) + '</span>'
+      + (it.due ? '<span class="by">期限 ' + esc(hoMD(it.due)) + '</span>' : '')
+      + (it.done ? '<span class="by">✔ ' + esc(it.doneBy) + ' ' + esc(String(it.doneAt || '').slice(5, 16)) + '</span>' : '') + '</div></li>';
+  });
+  h += '</ul>';
+  if (x.care) h += '<div class="ho-note"><b>幼兒照護提醒</b>' + esc(x.care) + '</div>';
+  if (x.parent) h += '<div class="ho-note"><b>家長溝通事項</b>' + esc(x.parent) + '</div>';
+  if (x.where) h += '<div class="ho-note"><b>物品／資料位置</b>' + esc(x.where) + '</div>';
+  if (x.report) h += '<div class="ho-note"><b>代理人回報</b>' + esc(x.report) + '</div>';
+  var acts = '';
+  if (x.isAgent && x.status === '待確認') acts += '<button class="submit-btn" onclick="hoAck(' + i + ')">👌 確認收到</button>';
+  if ((x.isAgent || x.isMgr) && x.status !== '待確認') acts += '<button class="secondary-btn" onclick="hoReport(' + i + ')">💬 ' + (x.report ? '修改回報' : '寫回報') + '</button>';
+  if (x.isMgr || (x.isOwner && x.status !== '已完成')) acts += '<button class="secondary-btn" onclick="hoCancel(' + i + ')">🗑 取消交辦</button>';
+  if (acts) h += '<div class="ho-acts">' + acts + '</div>';
+  return h + '</div>';
+}
+async function hoCall(payload, okMsg) {
+  busy(true);
+  try {
+    var res = await api(payload);
+    busy(false);
+    if (!res.ok) { toast(res.message || '操作失敗', true); loadHandovers(); return null; }
+    if (okMsg) toast(okMsg);
+    return res;
+  } catch (e) { busy(false); toast('連線失敗，請再試一次', true); return null; }
+}
+async function hoAck(i) {
+  var x = hoState().list[i]; if (!x) return;
+  if (await hoCall({ action: 'handover', op: 'ack', id: x.id }, '✅ 已確認收到，完成一項就勾一項')) { loadHandovers(); loadHandoverStatus(); }
+}
+async function hoTick(i, j, done) {
+  var x = hoState().list[i]; if (!x) return;
+  var res = await hoCall({ action: 'handover', op: 'item', id: x.id, index: j, done: done }, done ? '✔ 已完成這一項' : '已取消勾選');
+  if (res) { x.items = res.items; x.status = res.status; hoRenderList(); if (res.status === '已完成') toast('🎉 全部交辦事項已完成'); }
+}
+async function hoReport(i) {
+  var x = hoState().list[i]; if (!x) return;
+  var cur = String(x.report || '').replace(/（[^（）]*\d{2}:\d{2}）$/, '');
+  var t = prompt('回報給 ' + x.owner + '（例如：今日狀況、未完成原因、需要請假人回來處理的事）', cur);
+  if (t === null) return;
+  if (await hoCall({ action: 'handover', op: 'report', id: x.id, text: t }, '✅ 回報已儲存')) loadHandovers();
+}
+async function hoCancel(i) {
+  var x = hoState().list[i]; if (!x) return;
+  if (!confirm('確定取消這張交辦？（' + x.owner + ' → ' + x.agent + '）')) return;
+  if (await hoCall({ action: 'handover', op: 'cancel', id: x.id }, '已取消交辦')) { loadHandovers(); loadHandoverStatus(); }
+}
+async function loadHandoverStatus() {
+  try {
+    var res = await api({ action: 'handover', op: 'list' });
+    if (!res.ok) return;
+    var items = res.items || [];
+    var pend = items.filter(function (x) { return x.isAgent && x.status === '待確認'; }).length;
+    var doing = items.filter(function (x) { return x.isAgent && x.status === '進行中'; }).length;
+    var mineOpen = items.filter(function (x) { return x.isOwner && x.status !== '已完成'; }).length;
+    var txt = [];
+    if (pend) txt.push('待我確認 ' + pend + ' 件');
+    if (doing) txt.push('代理中 ' + doing + ' 件');
+    if (mineOpen) txt.push('我交辦未完成 ' + mineOpen + ' 件');
+    setSt('st-handover', pend ? 'todo' : (doing || mineOpen ? 'part' : 'ok'), txt.length ? txt.join('・') : '目前沒有待辦交辦');
+  } catch (e) {}
+}
+
+/* ============================================================
  * v4.17：訪客出入實名制登記（後端 Visitor.gs：action=visitor）
  *   日期＝今天往前 7 天下拉；進入／離開時間＝每 5 分鐘下拉；離開可先空白，之後在「尚未登記離開」補
  * ============================================================ */
@@ -3728,6 +4076,7 @@ async function loadCompliance() {
     renderCompliance(res);
     loadRotationStatus();
     loadFirstAidStatus();
+    loadHandoverStatus();
   } catch (e) {
     document.getElementById('comp-note').textContent = '進度讀取失敗，請下拉重新整理';
   }
