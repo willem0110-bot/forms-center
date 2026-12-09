@@ -796,14 +796,14 @@ body.manage-mode .manage-box{display:block}
     </div>
   </div>
 
-  <div class="card c-toy" onclick="openForm('toy')">
+  <div class="card c-toy" onclick="openToy()">
     <div class="bar"></div>
     <div class="inner">
       <div class="emoji">🧸</div>
       <div>
         <h3>教玩具檢修紀錄</h3>
         <div class="en-name">Toy Maintenance</div>
-        <p>教玩具損壞、送修、報廢登記</p>
+        <p>從財產清冊挑教玩具・損壞、送修、報廢登記<br>送出後自動更新清冊狀態</p>
       </div>
       <div class="arrow">→</div>
     </div>
@@ -989,8 +989,13 @@ body.manage-mode .manage-box{display:block}
       <input type="date" id="toy-date">
     </div>
     <div class="field">
-      <label>檢修項目<span class="hint">哪一個教玩具</span></label>
-      <input type="text" id="toy-item" placeholder="例如：木質積木組">
+      <label>檢修的教玩具<span class="hint">從財產清冊挑；清冊沒有的可在下方手動輸入</span></label>
+      <div class="rot-picked" id="toy-picked"></div>
+      <div class="rot-search" id="toy-search">
+        <input type="text" id="toy-q" placeholder="🔍 搜尋財產清冊：名稱或編號" autocomplete="off" oninput="toySearch()" onfocus="toySearch()">
+        <div class="rot-list" id="toy-list"></div>
+      </div>
+      <div class="rot-self" id="toy-self-row"><input type="text" id="toy-item" maxlength="60" placeholder="清冊沒有：輸入教玩具名稱"><button type="button" onclick="toyUseSelf()">＋ 使用這個名稱</button></div>
     </div>
     <div class="field">
       <label>檢修原因</label>
@@ -1695,6 +1700,7 @@ body.manage-mode .manage-box{display:block}
  * v3.1：教玩具輪替紀錄（每班每月；財產清冊挑選＋自製教具、更換前後照片）
  * v3.2：急救箱 15 項耗材檢核（每月；原在合規台表單，改由表格中心填寫、合規台讀取 FirstAid_Check）
  * v3.4：消毒水濃度改為 漂白水 1000／5000ppm、次氯酸水 中濃度 100ppm
+ * v4.23：教玩具檢修紀錄改從財產清冊挑教玩具（同輪替紀錄；清冊沒有可手填），送出後同步清冊狀態（維修中／使用中／報廢；後端 ToyRepair.gs v1.0）
  * v4.22：分頁「圖書更換檢修」更名為「圖書輪替」
  * v4.21：「教玩具／圖書輪替檢修紀錄」更名為「教玩具／圖書輪替紀錄」
  * v4.20：新增「請假交辦事項表」（其他區；交辦給代理人→確認收到→逐項打勾→回報；園長／主任看全部；後端 Handover.gs v1.0）
@@ -2446,15 +2452,72 @@ async function submitFridge() {
 /* ============================================================
  * 教玩具檢修
  * ============================================================ */
+/* v4.23：教玩具檢修套用財產清冊（與輪替共用 state.rotAssets；後端 ToyRepair.gs） */
+async function loadToyAssets() {
+  if (state.rotAssets) return;
+  try {
+    var res = await api({ action: 'assetList' });
+    state.rotAssets = res.ok ? (res.assets || []).filter(function (a) {
+      return (a.cat === '教玩具' || a.cat === '自製教具') && String(a.hidden).trim() !== '是' && !/報廢|遺失/.test(a.status || '');
+    }) : [];
+  } catch (e) { state.rotAssets = []; }
+}
+async function openToy() {
+  state.toyPick = state.toyPick || null;
+  renderToyPick();
+  openForm('toy');
+  await loadToyAssets();
+}
+function renderToyPick() {
+  var p = state.toyPick, box = document.getElementById('toy-picked');
+  box.innerHTML = p ? '<span class="rot-tag' + (p.self ? ' self' : '') + '">' + (p.no ? '<span style="color:var(--ink-soft);font-size:12px">' + esc(p.no) + '</span>' : '')
+    + esc(p.name) + (p.self ? '（清冊外）' : (p.status && p.status !== '使用中' ? '<span style="color:var(--ink-soft);font-size:12px">・' + esc(p.status) + '</span>' : ''))
+    + '<span class="x" onclick="toyClearPick()">✕</span></span>' : '';
+  document.getElementById('toy-search').style.display = p ? 'none' : '';
+  document.getElementById('toy-self-row').style.display = p ? 'none' : '';
+}
+function toyClearPick() { state.toyPick = null; renderToyPick(); }
+function toySearch() {
+  var list = document.getElementById('toy-list');
+  var q = document.getElementById('toy-q').value.trim().toLowerCase();
+  list.className = 'rot-list on';
+  if (!state.rotAssets) { list.innerHTML = '<div class="rot-opt">財產清冊載入中…</div>'; return; }
+  var hits = state.rotAssets.filter(function (a) { return !q || (a.name + ' ' + a.no + ' ' + (a.keeper || '')).toLowerCase().indexOf(q) !== -1; }).slice(0, 40);
+  if (!hits.length) { list.innerHTML = '<div class="rot-opt" style="color:var(--ink-soft)">清冊找不到，可用下方手動輸入名稱，或先到財產清冊登錄</div>'; return; }
+  list.innerHTML = hits.map(function (a) {
+    var idx = state.rotAssets.indexOf(a);
+    return '<div class="rot-opt" onclick="toyPickAsset(' + idx + ')"><span>' + esc(a.name) + (a.keeper ? '<span class="no">・' + esc(a.keeper) + '</span>' : '')
+      + (a.status && a.status !== '使用中' ? '<span class="no">・' + esc(a.status) + '</span>' : '') + '</span><span class="no">' + esc(a.no) + '</span></div>';
+  }).join('');
+}
+function toyPickAsset(idx) {
+  var a = state.rotAssets[idx]; if (!a) return;
+  state.toyPick = { no: a.no, name: a.name, status: a.status || '', dept: a.dept || '' };
+  document.getElementById('toy-q').value = '';
+  document.getElementById('toy-list').className = 'rot-list';
+  renderToyPick();
+}
+function toyUseSelf() {
+  var v = document.getElementById('toy-item').value.trim();
+  if (!v) { toast('請輸入教玩具名稱', true); return; }
+  state.toyPick = { self: true, name: v };
+  document.getElementById('toy-item').value = '';
+  renderToyPick();
+}
+document.addEventListener('click', function (e) {
+  var wrap = document.getElementById('toy-list');
+  if (wrap && !wrap.parentElement.contains(e.target)) wrap.className = 'rot-list';
+});
 async function submitToy() {
-  var item = document.getElementById('toy-item').value.trim();
-  if (!item) { toast('請填寫檢修項目', true); return; }
+  var pick = state.toyPick;
+  if (!pick) { var typed = document.getElementById('toy-item').value.trim(); if (typed) pick = { self: true, name: typed }; }
+  if (!pick) { toast('請從財產清冊挑選要檢修的教玩具', true); return; }
   busy(true);
   try {
     var res = await api({
       action: 'submitToyRepair',
       date: fromInputDate(document.getElementById('toy-date').value),
-      item: item,
+      item: pick.name, assetNo: pick.no || '', dept: pick.dept || '',
       reason: document.getElementById('toy-reason').value.trim(),
       method: document.getElementById('toy-method').value,
       result: document.getElementById('toy-result').value,
@@ -2462,7 +2525,13 @@ async function submitToy() {
     });
     busy(false);
     if (!res.ok) { toast(res.message || '送出失敗', true); return; }
-    toast('✅ 檢修紀錄已登記（編號 ' + res.serial + '）');
+    toast('✅ 檢修紀錄已登記（編號 ' + res.serial + '）' + (res.assetStatus ? '，財產清冊狀態已改為「' + res.assetStatus + '」' : ''));
+    if (res.assetStatus && pick.no) {
+      (state.rotAssets || []).forEach(function (a) { if (a.no === pick.no) a.status = res.assetStatus; });
+      if (res.assetStatus === '報廢') state.rotAssets = (state.rotAssets || []).filter(function (a) { return a.no !== pick.no; });
+      state.assets = null; // 財產清冊瀏覽快取失效
+    }
+    state.toyPick = null; renderToyPick();
     ['toy-item', 'toy-reason', 'toy-note'].forEach(function (id) { document.getElementById(id).value = ''; });
     document.getElementById('toy-result').value = '';
   } catch (e) { busy(false); toast('連線失敗，請再試一次', true); }
