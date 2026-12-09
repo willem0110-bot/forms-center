@@ -695,7 +695,7 @@ body.manage-mode .manage-box{display:block}
       <div>
         <h3>教玩具／圖書輪替紀錄</h3>
         <div class="en-name">Toys, Books &amp; Rotation Check</div>
-        <p>教玩具：每班每月至少一次・撤下／新放入・更換前後照片<br>圖書：財產清冊挑書・五項檢查・處置與後續處理</p>
+        <p>教玩具：每班每月至少一次・移出／新放入・更換前後照片<br>圖書：財產清冊挑書・五項檢查・處置與後續處理</p>
         <div class="st" id="st-rotate"></div>
       </div>
       <div class="arrow">→</div>
@@ -1543,7 +1543,7 @@ body.manage-mode .manage-box{display:block}
     <div class="field"><label>部門</label><div class="chips" id="rot-dept-chips"></div></div>
     <div class="field"><label>班級</label><div class="chips" id="rot-class-chips"></div></div>
     <div class="field">
-      <label>撤下的教玩具<span class="hint">選填・從財產清冊挑，或加自製教具（撤下／新放入至少填一項）</span></label>
+      <label>移出的教玩具<span class="hint">選填・從財產清冊挑，或加自製教具（移出／新放入至少填一項）</span></label>
       <div class="rot-picked" id="rot-out-picked"></div>
       <div class="rot-search">
         <input type="text" id="rot-out-q" placeholder="🔍 搜尋財產清冊：名稱或編號" autocomplete="off" oninput="rotSearch('out')" onfocus="rotSearch('out')">
@@ -1705,6 +1705,7 @@ body.manage-mode .manage-box{display:block}
  * v3.1：教玩具輪替紀錄（每班每月；財產清冊挑選＋自製教具、更換前後照片）
  * v3.2：急救箱 15 項耗材檢核（每月；原在合規台表單，改由表格中心填寫、合規台讀取 FirstAid_Check）
  * v3.4：消毒水濃度改為 漂白水 1000／5000ppm、次氯酸水 中濃度 100ppm
+ * v4.25：所有「撤下」改稱「移出」（畫面、近期紀錄、修改視窗、匯出；試算表欄名「撤下教玩具」與舊資料不動，顯示時轉換；後端 BookCheck.gs v1.1 動作改「移出」）
  * v4.24：更名「教玩具／圖書檢修紀錄」，財產清冊挑選加入圖書（分類篩選）、清冊外可選教玩具／圖書；頁內可直接開財產清冊；後端 ToyRepair.gs v1.1 加「類別」欄
  * v4.23：教玩具檢修紀錄改從財產清冊挑教玩具（同輪替紀錄；清冊沒有可手填），送出後同步清冊狀態（維修中／使用中／報廢；後端 ToyRepair.gs v1.0）
  * v4.22：分頁「圖書更換檢修」更名為「圖書輪替」
@@ -2051,6 +2052,9 @@ function mountExportBoxes() {
     box.parentNode.insertBefore(p, box);
   });
 }
+/* v4.25：「撤下」一律顯示為「移出」（試算表欄名與舊資料不改） */
+function mvTxt(v) { return typeof v === 'string' ? v.replace(/撤下/g, '移出') : v; }
+function mvRows(rows) { return rows.map(function (r) { return r.map(mvTxt); }); }
 function xpSheet(headers, rows) {
   var aoa = [headers].concat(rows);
   var ws = XLSX.utils.aoa_to_sheet(aoa);
@@ -2262,7 +2266,7 @@ async function exportForms(forms, key) {
     if (!res.ok) { toast(res.error === 'UNKNOWN_ACTION' ? '後端尚未更新匯出功能（Export.gs），請先部署新版本' : (res.message || '匯出失敗'), true); return; }
     var wb = XLSX.utils.book_new(), used = {}, total = 0, summary = [['表單', '筆數']];
     res.sheets.forEach(function (sh) {
-      var h = sh.headers || [], rows = sh.rows || [];
+      var h = (sh.headers || []).map(mvTxt), rows = mvRows(sh.rows || []);
       if (sh.skipped) { summary.push([xpTitle(sh.form), sh.skipped]); return; }
       if (sh.form === 'fridge' && h.length) { var fv = fridgeView(h, rows); h = fv.headers; rows = fv.rows; }
       if (sh.form !== 'cleaning') rows = xpSortDesc(h, rows); // v4.9：新→舊
@@ -4664,7 +4668,7 @@ function bkPick(no) {
   state.bkMeta.checks.forEach(function (c) { checks[c] = '正常'; });
   state.bk.push({
     no: b.no, name: b.name, pub: b.pub,
-    action: last && last.action !== '撤下' && last.cls === state.bkClass ? '定期檢查' : '新放入',
+    action: last && last.action !== '撤下' && last.action !== '移出' && last.cls === state.bkClass ? '定期檢查' : '新放入',
     cat: last && last.cat ? String(last.cat).replace(/^'/, '') : '', checks: checks, result: '留存',
     problem: '', dispose: [], follow: '', doneDate: '', after: '', note: ''
   });
@@ -4691,7 +4695,7 @@ function renderBkCards() {
   var wrap = document.getElementById('bk-cards');
   if (!wrap) return;
   if (!state.bk.length) { wrap.innerHTML = ''; return; }
-  var m = state.bkMeta || { cats: [], checks: [], actions: ['新放入', '撤下', '定期檢查'], results: ['留存', '破損', '淘汰'], dispose: [], after: [] };
+  var m = state.bkMeta || { cats: [], checks: [], actions: ['新放入', '移出', '定期檢查'], results: ['留存', '破損', '淘汰'], dispose: [], after: [] };
   wrap.innerHTML = state.bk.map(function (b) {
     var no = esc(b.no), ab = bkAbnormal(b);
     var h = '<div class="bk-card' + (ab ? ' warn' : '') + '">'
@@ -4880,7 +4884,7 @@ document.addEventListener('click', function (e) {
 async function submitRotation() {
   if (!state.rotDept) { toast('請選擇部門', true); return; }
   if (!state.rotClass) { toast('請選擇班級', true); return; }
-  if (!state.rotOut.length && !state.rotIn.length) { toast('撤下或新放入的教玩具，至少填一項', true); return; } // v4.5：可只撤下或只新放入
+  if (!state.rotOut.length && !state.rotIn.length) { toast('移出或新放入的教玩具，至少填一項', true); return; } // v4.5：可只移出或只新放入
   if (!state.rotDomains.length) { toast('請勾選對應發展領域', true); return; }
   if (!state.rotReasons.length) { toast('請選擇更換原因', true); return; }
   var obs = document.getElementById('rot-obs').value.trim();
@@ -5270,7 +5274,7 @@ function renderRecent(form) {
     (res.isManager ? '；你是園長／主任，可修改全部紀錄並復原已刪除的' : '') + '</p>' : '';
   html += delBtn;
   html += '<div class="recent-wrap"><table class="recent-table"><tr>' + (meta ? '<th></th>' : '');
-  headers.forEach(function (h, i) { if (hideCols.indexOf(i) === -1) html += '<th>' + esc(h) + '</th>'; });
+  headers.forEach(function (h, i) { if (hideCols.indexOf(i) === -1) html += '<th>' + esc(mvTxt(h)) + '</th>'; });
   html += '</tr>';
   rows.forEach(function (r, ri) {
     var m = meta ? meta[ri] : null;
@@ -5283,7 +5287,7 @@ function renderRecent(form) {
     }
     r.forEach(function (v, i) {
       if (hideCols.indexOf(i) !== -1) return;
-      var cell = esc(v);
+      var cell = esc(mvTxt(v));
       if (v === '正常' || v === '符合') cell = '<span class="badge-ok">' + v + '</span>';
       if (v === '異常' || v === '不符合') cell = '<span class="badge-bad">' + v + '</span>';
       if (String(headers[i]).indexOf('照片ID') !== -1 && v) {
@@ -5353,7 +5357,7 @@ function openEdit(form, row) {
     var fd = document.createElement('div');
     fd.className = 'field';
     var lb = document.createElement('label');
-    lb.textContent = f.h; lb.htmlFor = id;
+    lb.textContent = mvTxt(f.h); lb.htmlFor = id;
     fd.appendChild(lb); fd.appendChild(el);
     wrap.appendChild(fd);
   });
