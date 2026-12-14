@@ -356,6 +356,11 @@ body.manage-mode .manage-box{display:block}
 .st.todo{color:var(--warn);background:var(--accent-soft)}
 .st.part{color:#8F6521;background:var(--tint-cream)}
 .st.na{color:var(--ink-soft);background:var(--bg);border:1px solid var(--line)}
+.st-sign{margin-left:6px;color:#6B4FA0;background:#EFE9F8}
+.sign-bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.sign-bar button{border:1px solid #CBBDE6;background:#F6F2FC;color:#5A3F8E;border-radius:999px;padding:7px 12px;font-size:13px;font-family:inherit;cursor:pointer}
+.row-btn.sg{background:#F6F2FC;border-color:#CBBDE6;color:#5A3F8E}
+.signed-tag{display:inline-block;font-size:11.5px;color:#5A3F8E;background:#EFE9F8;border-radius:6px;padding:1px 6px;margin:2px 0}
 .c-sample .bar{background:var(--bar-toy)} .c-sample .emoji{background:var(--tint-cream)}
 .c-light .bar{background:var(--bar-fridge)} .c-light .emoji{background:var(--tint-lavender)}
 .c-pest .bar{background:var(--bar-clean)} .c-pest .emoji{background:var(--tint-mint)}
@@ -1749,6 +1754,7 @@ body.manage-mode .manage-box{display:block}
  * v3.1：教玩具輪替紀錄（每班每月；財產清冊挑選＋自製教具、更換前後照片）
  * v3.2：急救箱 15 項耗材檢核（每月；原在合規台表單，改由表格中心填寫、合規台讀取 FirstAid_Check）
  * v3.4：消毒水濃度改為 漂白水 1000／5000ppm、次氯酸水 中濃度 100ppm
+ * v4.27：主管簽核（監視器、環境清潔、教玩具／圖書檢修）：近期紀錄逐筆 ✍️ 簽核／撤銷、整月簽核；首頁顯示待簽核筆數；簽核後僅園長／主任可改（後端 Signoff.gs v1.0、Edit.gs v1.2）
  * v4.26：財產清冊新增「盤點」分頁（✓正常／△損壞需維修／✗不堪使用，可同步清冊狀態；盤點歷史；匯出紙本格式「財產清冊／盤點紀錄」含最近 3 次盤點與維修／汰換紀錄；後端 AssetCount.gs v1.0）
  * v4.25：所有「撤下」改稱「移出」（畫面、近期紀錄、修改視窗、匯出；試算表欄名「撤下教玩具」與舊資料不動，顯示時轉換；後端 BookCheck.gs v1.1 動作改「移出」）
  * v4.24：更名「教玩具／圖書檢修紀錄」，財產清冊挑選加入圖書（分類篩選）、清冊外可選教玩具／圖書；頁內可直接開財產清冊；後端 ToyRepair.gs v1.1 加「類別」欄
@@ -4405,6 +4411,7 @@ async function loadCompliance() {
     loadRotationStatus();
     loadFirstAidStatus();
     loadHandoverStatus();
+    loadSignPending();
   } catch (e) {
     document.getElementById('comp-note').textContent = '進度讀取失敗，請下拉重新整理';
   }
@@ -5509,6 +5516,7 @@ function renderRecent(form) {
   var html = meta ? '<p class="recent-note">✏️ 可修改或刪除：自己填的 ' + (res.ownerDays || 7) + ' 天內紀錄' +
     (res.isManager ? '；你是園長／主任，可修改全部紀錄並復原已刪除的' : '') + '</p>' : '';
   html += delBtn;
+  html += signAllBar(form, meta);
   html += '<div class="recent-wrap"><table class="recent-table"><tr>' + (meta ? '<th></th>' : '');
   headers.forEach(function (h, i) { if (hideCols.indexOf(i) === -1) html += '<th>' + esc(mvTxt(h)) + '</th>'; });
   html += '</tr>';
@@ -5519,6 +5527,10 @@ function renderRecent(form) {
       var act = '';
       if (m && m.deleted) act = '<span class="del-tag">已刪除</span>' + (m.canRestore ? '<button class="row-btn" onclick="restoreRecord(\'' + form + '\',' + m.row + ')">復原</button>' : '');
       else if (m && m.canEdit) act = '<button class="row-btn" onclick="openEdit(\'' + form + '\',' + m.row + ')">✏️</button>';
+      else if (m && m.signed) act = '<span class="signed-tag">🔒 已簽核</span>';
+      if (m && !m.deleted && m.canSign) act += m.signed
+        ? '<button class="row-btn sg" title="撤銷簽核" onclick="signRecord(\'' + form + '\',' + m.row + ',false)">↩︎</button>'
+        : '<button class="row-btn sg" title="主管簽核" onclick="signRecord(\'' + form + '\',' + m.row + ',true)">✍️</button>';
       html += '<td class="act">' + act + '</td>';
     }
     r.forEach(function (v, i) {
@@ -5639,6 +5651,71 @@ async function deleteEdit() {
     var form = e.form;
     closeEdit(); afterSubmit(); loadRecent(form);
   } catch (err) { busy(false); toast('連線失敗，請再試一次', true); }
+}
+
+/* ============================================================
+ * v4.27：主管簽核（後端 Signoff.gs：action=signoff；鎖定在 Edit.gs v1.2）
+ *   有「主管簽章」欄的表：cctv、cctvWeekly、cleaning、toy；限園長／主任
+ * ============================================================ */
+var SIGN_CARDS = { cctv: '.card.c-cctv', toy: '.card.c-toy' };
+function signAllBar(form, meta) {
+  if (!meta || !meta.some(function (m) { return m && m.canSign; })) return '';
+  var P = state.signPending && state.signPending[form];
+  var note = '<p class="recent-note">✍️ 主管簽核：簽核後只有園長／主任能修改或刪除</p>';
+  if (!P || !P.total) return note;
+  var sub = form === 'cleaning' ? (state.cleanForm || '每日') : '';
+  var keys = Object.keys(P.months).filter(function (k) { return sub ? k.indexOf(sub + '|') === 0 : k.indexOf('|') === -1; }).sort().reverse();
+  if (!keys.length) return note;
+  return note + '<div class="sign-bar">' + keys.map(function (k) {
+    var ym = sub ? k.split('|')[1] : k;
+    if (!/^\d{4}-\d{2}$/.test(ym)) return '';
+    return '<button type="button" onclick="signMonth(\'' + form + '\',\'' + ym + '\',\'' + sub + '\',' + P.months[k] + ')">✍️ 簽核 ' + ym.replace('-', '/') + (sub ? ' ' + sub : '') + '（' + P.months[k] + ' 筆）</button>';
+  }).join('') + '</div>';
+}
+async function loadSignPending() {
+  if (!state.user || !state.user.canManageClass) return;
+  try {
+    var res = await api({ action: 'signoff', op: 'pending' });
+    if (!res.ok) return;
+    state.signPending = res.pending || {};
+    var P = state.signPending;
+    var put = function (sel, n) {
+      var card = document.querySelector(sel); if (!card) return;
+      var host = card.querySelector('.inner > div:nth-child(2)'); if (!host) return;
+      var el = host.querySelector('.st-sign');
+      if (!el) { el = document.createElement('div'); el.className = 'st st-sign'; host.appendChild(el); }
+      el.textContent = n ? '✍️ 待簽核 ' + n + ' 筆' : '';
+    };
+    put(SIGN_CARDS.cctv, (P.cctv ? P.cctv.total : 0) + (P.cctvWeekly ? P.cctvWeekly.total : 0));
+    put(SIGN_CARDS.toy, P.toy ? P.toy.total : 0);
+    var cl = P.cleaning || {};
+    put('.card.c-clean[onclick*="每日"]', cl['每日'] || 0);
+    put('.card.c-clean[onclick*="每週"]', cl['每週'] || 0);
+  } catch (e) {}
+}
+async function signRecord(form, row, sign) {
+  var x = recentRowOf(form, row);
+  if (!x) return;
+  if (!sign && !confirm('確定撤銷這筆的主管簽核？')) return;
+  busy(true);
+  try {
+    var res = await api({ action: 'signoff', op: sign ? 'sign' : 'unsign', form: form, row: row, stamp: x.m.stamp });
+    busy(false);
+    if (!res.ok) { toast(res.error === 'UNKNOWN_ACTION' ? '後端尚未更新（Signoff.gs），請先部署新版本' : (res.message || '操作失敗'), true); return; }
+    toast(sign ? '✍️ 已簽核' : '已撤銷簽核');
+    await loadSignPending(); loadRecent(form);
+  } catch (e) { busy(false); toast('連線失敗，請再試一次', true); }
+}
+async function signMonth(form, ym, sub, n) {
+  if (!confirm('確定簽核 ' + ym.replace('-', '/') + (sub ? ' ' + sub : '') + ' 全部未簽核的 ' + n + ' 筆紀錄？')) return;
+  busy(true);
+  try {
+    var res = await api({ action: 'signoff', op: 'signAll', form: form, month: ym, sub: sub });
+    busy(false);
+    if (!res.ok) { toast(res.message || '簽核失敗', true); return; }
+    toast('✍️ 已簽核 ' + res.n + ' 筆');
+    await loadSignPending(); loadRecent(form);
+  } catch (e) { busy(false); toast('連線失敗，請再試一次', true); }
 }
 
 async function restoreRecord(form, row) {
