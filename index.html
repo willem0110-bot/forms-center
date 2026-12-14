@@ -358,7 +358,9 @@ body.manage-mode .manage-box{display:block}
 .st.na{color:var(--ink-soft);background:var(--bg);border:1px solid var(--line)}
 .st-sign{margin-left:6px;color:#6B4FA0;background:#EFE9F8;cursor:pointer;border:1px solid #CBBDE6}
 .st-sign:hover{background:#E4DAF4}
-.rec-mode{display:flex;gap:8px;margin:0 0 10px}
+.rec-mode{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.sign-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sign-badges .st-sign{margin:0}
 .sign-bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
 .sign-bar button{border:1px solid #CBBDE6;background:#F6F2FC;color:#5A3F8E;border-radius:999px;padding:7px 12px;font-size:13px;font-family:inherit;cursor:pointer}
 .row-btn.sg{background:#F6F2FC;border-color:#CBBDE6;color:#5A3F8E}
@@ -1756,6 +1758,7 @@ body.manage-mode .manage-box{display:block}
  * v3.1：教玩具輪替紀錄（每班每月；財產清冊挑選＋自製教具、更換前後照片）
  * v3.2：急救箱 15 項耗材檢核（每月；原在合規台表單，改由表格中心填寫、合規台讀取 FirstAid_Check）
  * v3.4：消毒水濃度改為 漂白水 1000／5000ppm、次氯酸水 中濃度 100ppm
+ * v4.29：待簽核區分托嬰部／幼兒部（首頁各部門各一顆、清單與整月簽核依部門；後端 Signoff.gs v1.1、Edit.gs v1.4）
  * v4.28：首頁紫色「待簽核」可點：直接開該表並只列待簽核紀錄（可切回近期紀錄）；後端 Edit.gs v1.3 list 支援 unsigned
  * v4.27：主管簽核（監視器、環境清潔、教玩具／圖書檢修）：近期紀錄逐筆 ✍️ 簽核／撤銷、整月簽核；首頁顯示待簽核筆數；簽核後僅園長／主任可改（後端 Signoff.gs v1.0、Edit.gs v1.2）
  * v4.26：財產清冊新增「盤點」分頁（✓正常／△損壞需維修／✗不堪使用，可同步清冊狀態；盤點歷史；匯出紙本格式「財產清冊／盤點紀錄」含最近 3 次盤點與維修／汰換紀錄；後端 AssetCount.gs v1.0）
@@ -5473,6 +5476,7 @@ state.recent = {};
 state.edit = null;
 
 state.recPending = {}; // v4.28：form → true 時只列待簽核
+state.recPendingDept = {}; // v4.29：form → 托嬰部／幼兒部／未分部門（'' ＝全部）
 async function loadRecent(form, pendingOnly) {
   if (pendingOnly !== undefined) state.recPending[form] = !!pendingOnly;
   var pend = !!state.recPending[form];
@@ -5480,7 +5484,7 @@ async function loadRecent(form, pendingOnly) {
   try {
     var n = form === 'fridge' ? 20 : 10;
     var q = { action: 'records', op: 'list', form: form, n: n };
-    if (pend) { q.unsigned = true; q.n = 100; if (form === 'cleaning') q.sub = state.cleanForm || '每日'; }
+    if (pend) { q.unsigned = true; q.n = 100; if (form === 'cleaning') q.sub = state.cleanForm || '每日'; if (state.recPendingDept[form]) q.dept = state.recPendingDept[form]; }
     var res = form === 'books' ? await api({ action: 'bookCheck', op: 'recent', n: 20 }) // v4.8：圖書檢修暫不支援修改
       : await api(q);
     if (form === 'books' && !res.ok && res.error === 'UNKNOWN_ACTION') { busy(false); toast('後端尚未更新（BookCheck.gs），請先部署新版本', true); return; }
@@ -5517,7 +5521,8 @@ function renderRecent(form) {
   }
   var modeBar = (res.isManager && SIGN_FORMS_FE.indexOf(form) !== -1) ? '<div class="rec-mode">'
     + '<button type="button" class="chip' + (state.recPending[form] ? '' : ' active') + '" onclick="loadRecent(\'' + form + '\',false)">近期紀錄</button>'
-    + '<button type="button" class="chip' + (state.recPending[form] ? ' active' : '') + '" onclick="loadRecent(\'' + form + '\',true)">✍️ 只看待簽核</button></div>' : '';
+    + '<button type="button" class="chip' + (state.recPending[form] ? ' active' : '') + '" onclick="loadRecent(\'' + form + '\',true)">✍️ 只看待簽核</button>'
+    + (state.recPending[form] ? signDeptChips(form) : '') + '</div>' : '';
   var delBtn = (delN && res.isManager) ? '<button class="show-del" onclick="toggleShowDel(\'' + form + '\')">'
     + (state.showDel && state.showDel[form] ? '隱藏已刪除的紀錄' : '顯示已刪除的紀錄（' + delN + ' 筆，可復原）') + '</button>' : '';
   box.style.display = 'block';
@@ -5672,19 +5677,37 @@ async function deleteEdit() {
 var SIGN_CARDS = { cctv: '.card.c-cctv', toy: '.card.c-toy' };
 var SIGN_FORMS_FE = ['cctv', 'cctvWeekly', 'cleaning', 'toy'];
 /* v4.28：點首頁「待簽核」→ 開該表、只列待簽核，捲到清單 */
-async function gotoSign(ev, kind) {
+async function gotoSign(ev, kind, dept) {
   ev.stopPropagation();
   var form = kind;
   if (kind === 'clean每日' || kind === 'clean每週') { openClean(kind.slice(5)); form = 'cleaning'; }
   else if (kind === 'cctv') openCctv('daily');
   else if (kind === 'toy') openToy();
+  state.recPendingDept[form] = dept || '';
   await loadRecent(form, true);
   var box = document.getElementById(RECENT_BOX[form]);
   if (box && box.scrollIntoView) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+function signSubOf(form) { return form === 'cleaning' ? (state.cleanForm || '每日') : ''; }
+function signDeptCount(form, dept) {
+  var P = state.signPending && state.signPending[form]; if (!P) return 0;
+  var b = dept ? (P.byDept || {})[dept] : P; if (!b) return 0;
+  var sub = signSubOf(form);
+  return sub ? (b[sub] || 0) : b.total;
+}
+function signDeptChips(form) {
+  var P = state.signPending && state.signPending[form]; if (!P || !P.byDept) return '';
+  var cur = state.recPendingDept[form] || '';
+  var depts = ['托嬰部', '幼兒部', '未分部門'].filter(function (d) { return signDeptCount(form, d) > 0 || d === cur; });
+  return [''].concat(depts).map(function (d) {
+    return '<button type="button" class="chip' + (cur === d ? ' active' : '') + '" onclick="state.recPendingDept[\'' + form + '\']=\'' + d + '\';loadRecent(\'' + form + '\',true)">'
+      + (d || '全部部門') + '（' + signDeptCount(form, d) + '）</button>';
+  }).join('');
+}
 function signAllBar(form, meta) {
   if (!meta || !meta.some(function (m) { return m && m.canSign; })) return '';
-  var P = state.signPending && state.signPending[form];
+  var P0 = state.signPending && state.signPending[form], dsel = state.recPending[form] ? (state.recPendingDept[form] || '') : '';
+  var P = P0 && dsel ? (P0.byDept || {})[dsel] : P0;
   var note = '<p class="recent-note">✍️ 主管簽核：簽核後只有園長／主任能修改或刪除</p>';
   if (!P || !P.total) return note;
   var sub = form === 'cleaning' ? (state.cleanForm || '每日') : '';
@@ -5693,7 +5716,7 @@ function signAllBar(form, meta) {
   return note + '<div class="sign-bar">' + keys.map(function (k) {
     var ym = sub ? k.split('|')[1] : k;
     if (!/^\d{4}-\d{2}$/.test(ym)) return '';
-    return '<button type="button" onclick="signMonth(\'' + form + '\',\'' + ym + '\',\'' + sub + '\',' + P.months[k] + ')">✍️ 簽核 ' + ym.replace('-', '/') + (sub ? ' ' + sub : '') + '（' + P.months[k] + ' 筆）</button>';
+    return '<button type="button" onclick="signMonth(\'' + form + '\',\'' + ym + '\',\'' + sub + '\',' + P.months[k] + ',\'' + dsel + '\')">✍️ 簽核 ' + (dsel ? dsel + ' ' : '') + ym.replace('-', '/') + (sub ? ' ' + sub : '') + '（' + P.months[k] + ' 筆）</button>';
   }).join('') + '</div>';
 }
 async function loadSignPending() {
@@ -5703,22 +5726,26 @@ async function loadSignPending() {
     if (!res.ok) return;
     state.signPending = res.pending || {};
     var P = state.signPending;
-    var put = function (sel, n, kind) {
+    var put = function (sel, B, kind, sub) { // v4.29：每個部門各一顆
       var card = document.querySelector(sel); if (!card) return;
       var host = card.querySelector('.inner > div:nth-child(2)'); if (!host) return;
-      var el = host.querySelector('.st-sign');
-      if (!el) {
-        el = document.createElement('div'); el.className = 'st st-sign'; host.appendChild(el);
-        el.setAttribute('role', 'button');
-        el.addEventListener('click', function (ev) { gotoSign(ev, kind); });
-      }
-      el.textContent = n ? '✍️ 待簽核 ' + n + ' 筆 ›' : '';
+      var wrap = host.querySelector('.sign-badges');
+      if (!wrap) { wrap = document.createElement('div'); wrap.className = 'sign-badges'; host.appendChild(wrap); }
+      wrap.innerHTML = '';
+      var by = (B && B.byDept) || {};
+      ['托嬰部', '幼兒部', '未分部門'].forEach(function (d) {
+        var b = by[d]; var n = b ? (sub ? (b[sub] || 0) : b.total) : 0;
+        if (!n) return;
+        var el = document.createElement('div'); el.className = 'st st-sign'; el.setAttribute('role', 'button');
+        el.textContent = '✍️ ' + d + ' 待簽 ' + n + ' 筆 ›';
+        el.addEventListener('click', function (ev) { gotoSign(ev, kind, d); });
+        wrap.appendChild(el);
+      });
     };
-    put(SIGN_CARDS.cctv, P.cctv ? P.cctv.total : 0, 'cctv');
-    put(SIGN_CARDS.toy, P.toy ? P.toy.total : 0, 'toy');
-    var cl = P.cleaning || {};
-    put('.card.c-clean[onclick*="每日"]', cl['每日'] || 0, 'clean每日');
-    put('.card.c-clean[onclick*="每週"]', cl['每週'] || 0, 'clean每週');
+    put(SIGN_CARDS.cctv, P.cctv, 'cctv', '');
+    put(SIGN_CARDS.toy, P.toy, 'toy', '');
+    put('.card.c-clean[onclick*="每日"]', P.cleaning, 'clean每日', '每日');
+    put('.card.c-clean[onclick*="每週"]', P.cleaning, 'clean每週', '每週');
   } catch (e) {}
 }
 async function signRecord(form, row, sign) {
@@ -5734,11 +5761,11 @@ async function signRecord(form, row, sign) {
     await loadSignPending(); loadRecent(form);
   } catch (e) { busy(false); toast('連線失敗，請再試一次', true); }
 }
-async function signMonth(form, ym, sub, n) {
-  if (!confirm('確定簽核 ' + ym.replace('-', '/') + (sub ? ' ' + sub : '') + ' 全部未簽核的 ' + n + ' 筆紀錄？')) return;
+async function signMonth(form, ym, sub, n, dept) {
+  if (!confirm('確定簽核 ' + (dept ? dept + ' ' : '') + ym.replace('-', '/') + (sub ? ' ' + sub : '') + ' 全部未簽核的 ' + n + ' 筆紀錄？')) return;
   busy(true);
   try {
-    var res = await api({ action: 'signoff', op: 'signAll', form: form, month: ym, sub: sub });
+    var res = await api({ action: 'signoff', op: 'signAll', form: form, month: ym, sub: sub, dept: dept || '' });
     busy(false);
     if (!res.ok) { toast(res.message || '簽核失敗', true); return; }
     toast('✍️ 已簽核 ' + res.n + ' 筆');
