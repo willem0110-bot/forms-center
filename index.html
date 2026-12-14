@@ -194,6 +194,9 @@ body.manage-mode .chip.deletable .x{display:inline}
 .ac-btns button.on.r0{background:#5E7A52;border-color:#5E7A52;color:#fff}
 .ac-btns button.on.r1{background:#C8902E;border-color:#C8902E;color:#fff}
 .ac-btns button.on.r2{background:var(--accent);border-color:var(--accent);color:#fff}
+.ac-btns button.wide{width:auto;padding:0 12px;font-size:14px}
+.rep-queue{background:#FFF7E6;border:1px solid #F0D9A8;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:13.5px;line-height:1.6}
+.rep-queue b{color:#8F6521}
 .ac-row input.ac-note{margin-top:8px;padding:8px 10px;font-size:14px}
 .ac-prog{position:sticky;top:0;z-index:3;background:var(--bg);padding:8px 0;font-size:13.5px;color:var(--ink-soft);display:flex;justify-content:space-between;align-items:center;gap:8px}
 .ac-prog b{color:var(--ink)}
@@ -830,7 +833,7 @@ body.manage-mode .manage-box{display:block}
       <div>
         <h3>財產檢修紀錄</h3>
         <div class="en-name">Asset Maintenance</div>
-        <p>從財產清冊挑設施設備、教玩具、自製教具或圖書<br>損壞、送修、報廢登記・送出後自動更新清冊狀態</p>
+        <p>定期檢核（✓正常／△需維修／✗不堪使用）<br>損壞送修、報廢登記・自動更新財產清冊狀態</p>
       </div>
       <div class="arrow">→</div>
     </div>
@@ -1010,7 +1013,27 @@ body.manage-mode .manage-box{display:block}
     <button class="back-btn" onclick="goHome()">‹ 返回</button>
     <span class="form-title">財產檢修紀錄<span class="en-name">Asset Maintenance Log</span></span>
   </div>
-  <div class="panel">
+  <div class="tabbar">
+    <button id="toy-tab-check" onclick="switchToyTab('check')">🔍 定期檢核</button>
+    <button id="toy-tab-form" class="active" onclick="switchToyTab('form')">🔧 檢修登記</button>
+  </div>
+  <!-- v4.32：定期檢核（✓△✗；原財產清冊盤點） -->
+  <div class="panel" id="toy-check-panel" style="display:none">
+    <div class="field-row">
+      <div class="field"><label>檢核日期</label><input type="date" id="ck-date"></div>
+      <div class="field"><label>部門</label><div class="chips" id="ck-dept-chips"></div></div>
+    </div>
+    <div class="field"><label>類別</label><div class="chips" id="ck-cat-chips"></div></div>
+    <div class="field"><input type="text" id="ck-q" placeholder="🔍 篩選：名稱、編號、放置處" oninput="renderAcList('check')"></div>
+    <p class="ac-legend">✓ 正常　△ 損壞需維修（送出後帶到「檢修登記」填細項與追蹤）　✗ 不堪使用（財產清冊標示淘汰＋淘汰日期）</p>
+    <div class="ac-prog"><span id="ck-prog">載入中…</span><button type="button" class="chip" onclick="acMarkRest('check')">未檢核的全標 ✓</button></div>
+    <div id="ck-list"></div>
+    <button class="submit-btn" style="margin-top:12px" onclick="submitAc('check')">送出定期檢核</button>
+    <div class="field" style="margin-top:22px"><label>定期檢核歷史<span class="hint">點一批看明細</span></label></div>
+    <div id="ck-hist"></div>
+  </div>
+  <div class="panel" id="toy-form-panel">
+    <div class="rep-queue" id="rep-queue" style="display:none"></div>
     <div class="field">
       <label>檢修日期</label>
       <input type="date" id="toy-date">
@@ -1126,7 +1149,7 @@ body.manage-mode .manage-box{display:block}
     <div class="field" id="as-status-field" style="display:none">
       <label>狀態</label>
       <select id="as-status">
-        <option>使用中</option><option>維修中</option><option>報廢</option><option>遺失</option>
+        <option>使用中</option><option>維修中</option><option>淘汰</option><option>報廢</option><option>遺失</option>
       </select>
     </div>
     <div class="field">
@@ -1165,24 +1188,20 @@ body.manage-mode .manage-box{display:block}
   </div>
 
   <!-- 瀏覽清冊 -->
-  <!-- v4.26：盤點紀錄 -->
+  <!-- v4.32：盤點（留存／淘汰） -->
   <div class="panel" id="asset-count-panel" style="display:none">
     <div class="field-row">
       <div class="field"><label>盤點日期</label><input type="date" id="ac-date"></div>
       <div class="field"><label>部門</label><div class="chips" id="ac-dept-chips"></div></div>
     </div>
     <div class="field"><label>類別</label><div class="chips" id="ac-cat-chips"></div></div>
-    <div class="field"><input type="text" id="ac-q" placeholder="🔍 篩選：名稱、編號、放置處" oninput="renderAcList()"></div>
-    <p class="ac-legend">✓ 正常　△ 損壞需維修　✗ 不堪使用（△／✗ 請簡述狀況）</p>
-    <div class="ac-prog"><span id="ac-prog">載入中…</span><button type="button" class="chip" onclick="acMarkRestOk()">未盤的全標 ✓</button></div>
+    <div class="field"><input type="text" id="ac-q" placeholder="🔍 篩選：名稱、編號、放置處" oninput="renderAcList('count')"></div>
+    <p class="ac-legend">每筆選「留存」或「淘汰」；淘汰會在財產清冊標示「淘汰」與淘汰日期（定期檢核 ✓△✗ 在「財產檢修紀錄」）</p>
+    <div class="ac-prog"><span id="ac-prog">載入中…</span><button type="button" class="chip" onclick="acMarkRest('count')">未盤的全標留存</button></div>
     <div id="ac-list"></div>
-    <label class="agree-row" style="display:flex;gap:8px;align-items:flex-start;font-size:13.5px;margin:12px 0 4px;line-height:1.6">
-      <input type="checkbox" id="ac-sync" checked style="width:18px;height:18px;margin-top:3px;accent-color:var(--accent)">
-      <span>同步更新財產清冊狀態（△→維修中、✗→報廢；✓ 不改）</span>
-    </label>
-    <button class="submit-btn" onclick="submitAssetCount()">送出盤點</button>
+    <button class="submit-btn" style="margin-top:12px" onclick="submitAc('count')">送出盤點</button>
     <div class="field" style="margin-top:22px">
-      <label>匯出盤點紀錄表<span class="hint">紙本格式：每筆財產最近 3 次盤點＋維修／汰換紀錄</span></label>
+      <label>匯出盤點紀錄表<span class="hint">紙本格式：每筆財產最近 3 次盤點／定期檢核＋維修／汰換紀錄</span></label>
       <div class="chips" id="ac-xp-dept"></div>
     </div>
     <button type="button" class="secondary-btn" onclick="exportAssetCount()">⬇️ 匯出「財產清冊／盤點紀錄」Excel</button>
@@ -1758,6 +1777,7 @@ body.manage-mode .manage-box{display:block}
  * v3.1：教玩具輪替紀錄（每班每月；財產清冊挑選＋自製教具、更換前後照片）
  * v3.2：急救箱 15 項耗材檢核（每月；原在合規台表單，改由表格中心填寫、合規台讀取 FirstAid_Check）
  * v3.4：消毒水濃度改為 漂白水 1000／5000ppm、次氯酸水 中濃度 100ppm
+ * v4.32：財產清冊「盤點」改逐筆 留存／淘汰（淘汰→清冊狀態淘汰＋淘汰日期）；原 ✓△✗ 移到「財產檢修紀錄」成為「定期檢核」分頁：△→帶到檢修登記填細項與追蹤、✗→淘汰＋淘汰日期；瀏覽清冊顯示淘汰日期（後端 AssetCount.gs v1.1）
  * v4.31：「教玩具／圖書檢修紀錄」更名「財產檢修紀錄」
  * v4.30：檢修紀錄挑選範圍加入設施設備（全部／設施設備／教玩具／自製教具／圖書分開篩選；清冊外也可選這四類；後端 ToyRepair.gs v1.2 類別照實記錄）
  * v4.29：待簽核區分托嬰部／幼兒部（首頁各部門各一顆、清單與整月簽核依部門；後端 Signoff.gs v1.1、Edit.gs v1.4）
@@ -2530,7 +2550,7 @@ async function loadToyAssets() {
   try {
     var res = await api({ action: 'assetList' });
     state.repAssets = res.ok ? (res.assets || []).filter(function (a) {
-      return REP_CATS.indexOf(a.cat) > 0 && String(a.hidden).trim() !== '是' && !/報廢|遺失/.test(a.status || '');
+      return REP_CATS.indexOf(a.cat) > 0 && String(a.hidden).trim() !== '是' && !/報廢|遺失|淘汰/.test(a.status || '');
     }) : [];
   } catch (e) { state.repAssets = []; }
 }
@@ -2542,7 +2562,39 @@ async function openToy() {
   renderChips('toy-selfcat-chips', REP_CATS.slice(1), 'repSelfCat');
   renderToyPick();
   openForm('toy');
+  switchToyTab(state.toyTab || 'form');
   await loadToyAssets();
+}
+function switchToyTab(tab) {
+  state.toyTab = tab;
+  document.getElementById('toy-tab-check').classList.toggle('active', tab === 'check');
+  document.getElementById('toy-tab-form').classList.toggle('active', tab === 'form');
+  document.getElementById('toy-check-panel').style.display = tab === 'check' ? 'block' : 'none';
+  document.getElementById('toy-form-panel').style.display = tab === 'form' ? 'block' : 'none';
+  if (tab === 'check') openAc('check');
+  else renderRepQueue();
+}
+/* v4.32：定期檢核 △ → 逐筆帶到檢修登記 */
+function renderRepQueue() {
+  var q = state.repQueue || [], box = document.getElementById('rep-queue');
+  if (!q.length) { box.style.display = 'none'; return; }
+  var it = q[0];
+  box.style.display = 'block';
+  box.innerHTML = '🔍 定期檢核有 <b>' + q.length + '</b> 筆「△ 損壞需維修」待填檢修細項<br>目前：<b>' + esc(it.no) + ' ' + esc(it.name) + '</b>（填完送出會自動帶下一筆）'
+    + '<br><button type="button" class="chip" style="margin-top:6px" onclick="state.repQueue=[];renderRepQueue()">先不填，稍後再說</button>';
+}
+function fillFromQueue() {
+  var q = state.repQueue || [];
+  if (!q.length) { renderRepQueue(); return; }
+  var it = q[0];
+  state.toyPick = { no: it.no, name: it.name, cat: it.cat, dept: it.dept, status: '維修中' };
+  renderToyPick();
+  if (it.date) document.getElementById('toy-date').value = toInputDate(it.date);
+  document.getElementById('toy-reason').value = it.note || '';
+  document.getElementById('toy-method').value = '自行維修';
+  document.getElementById('toy-result').value = '';
+  document.getElementById('toy-note').value = '定期檢核 ' + (it.date || '') + ' 發現';
+  renderRepQueue();
 }
 function renderToyPick() {
   var p = state.toyPick, box = document.getElementById('toy-picked');
@@ -2611,6 +2663,7 @@ async function submitToy() {
     state.toyPick = null; renderToyPick();
     ['toy-item', 'toy-reason', 'toy-note'].forEach(function (id) { document.getElementById(id).value = ''; });
     document.getElementById('toy-result').value = '';
+    if (state.repQueue && state.repQueue.length && state.repQueue[0].no === pick.no) { state.repQueue.shift(); fillFromQueue(); }
   } catch (e) { busy(false); toast('連線失敗，請再試一次', true); }
 }
 
@@ -3201,128 +3254,150 @@ async function deleteAsset() {
 }
 
 /* ============================================================
- * v4.26：財產盤點（後端 AssetCount.gs：action=assetCount）
- *   對應「財產清冊（含教材／教具／圖書清冊）／盤點紀錄」：✓正常 △損壞需維修 ✗不堪使用
+ * v4.26 盤點 → v4.32 拆成兩種（後端 AssetCount.gs v1.1：action=assetCount）
+ *   count（財產清冊「盤點」）：留存／淘汰；淘汰 → 清冊「淘汰」＋淘汰日期
+ *   check（財產檢修紀錄「定期檢核」）：✓／△／✗；△ → 帶到檢修登記；✗ → 淘汰＋淘汰日期
  * ============================================================ */
-var AC_RES = ['✓', '△', '✗'];
-function acState() { if (!state.ac) state.ac = { marks: {}, dept: '', cat: '全部', xpDept: '' }; return state.ac; }
-async function openAssetCount() {
-  var A = acState();
-  var di = document.getElementById('ac-date'); if (!di.value) di.value = vsYmd(0);
+var AC_MODES = {
+  count: { p: 'ac', kind: '盤點', res: ['留存', '淘汰'], need: [], rest: '留存', noun: '盤點', unit: '盤' },
+  check: { p: 'ck', kind: '定期檢核', res: ['✓', '△', '✗'], need: ['△', '✗'], rest: '✓', noun: '定期檢核', unit: '檢核' }
+};
+var AC_CLS = { '✓': 'r0', '留存': 'r0', '△': 'r1', '✗': 'r2', '淘汰': 'r2' };
+var AC_TIP = { '✓': '正常', '△': '損壞需維修', '✗': '不堪使用', '留存': '留存', '淘汰': '淘汰' };
+function acS(mode) { state.acm = state.acm || {}; if (!state.acm[mode]) state.acm[mode] = { marks: {}, dept: '', cat: '全部', xpDept: '', hist: [] }; return state.acm[mode]; }
+function acEl(mode, id) { return document.getElementById(AC_MODES[mode].p + '-' + id); }
+async function openAc(mode) {
+  var A = acS(mode);
+  var di = acEl(mode, 'date'); if (!di.value) di.value = vsYmd(0);
   if (!A.dept) A.dept = defaultDept();
   if (state.assets === null || state.assets === undefined) await fetchAssets(false);
-  acRenderChips();
-  renderAcList();
-  loadAcHistory();
+  acRenderChips(mode);
+  renderAcList(mode);
+  loadAcHistory(mode);
 }
-function acRenderChips() {
-  var A = acState();
-  var dw = document.getElementById('ac-dept-chips'); dw.innerHTML = '';
-  ['托嬰部', '幼兒部'].forEach(function (d) { dw.appendChild(chipBtn(d, A.dept === d, function () { A.dept = d; acRenderChips(); renderAcList(); })); });
+function acRenderChips(mode) {
+  var A = acS(mode);
+  var dw = acEl(mode, 'dept-chips'); dw.innerHTML = '';
+  ['托嬰部', '幼兒部'].forEach(function (d) { dw.appendChild(chipBtn(d, A.dept === d, function () { A.dept = d; acRenderChips(mode); renderAcList(mode); })); });
   var cats = ['全部'].concat((state.assetCats || []).slice());
   (state.assets || []).forEach(function (a) { if (a.cat && cats.indexOf(a.cat) === -1) cats.push(a.cat); });
-  var cw = document.getElementById('ac-cat-chips'); cw.innerHTML = '';
-  cats.forEach(function (c) { cw.appendChild(chipBtn(c, A.cat === c, function () { A.cat = c; acRenderChips(); renderAcList(); })); });
-  var xw = document.getElementById('ac-xp-dept'); xw.innerHTML = '';
-  [['', '全部'], ['托嬰部', '托嬰部'], ['幼兒部', '幼兒部']].forEach(function (x) { xw.appendChild(chipBtn(x[1], A.xpDept === x[0], function () { A.xpDept = x[0]; acRenderChips(); })); });
+  var cw = acEl(mode, 'cat-chips'); cw.innerHTML = '';
+  cats.forEach(function (c) { cw.appendChild(chipBtn(c, A.cat === c, function () { A.cat = c; acRenderChips(mode); renderAcList(mode); })); });
+  var xw = acEl(mode, 'xp-dept');
+  if (xw) { xw.innerHTML = '';
+    [['', '全部'], ['托嬰部', '托嬰部'], ['幼兒部', '幼兒部']].forEach(function (x) { xw.appendChild(chipBtn(x[1], A.xpDept === x[0], function () { A.xpDept = x[0]; acRenderChips(mode); })); }); }
 }
-function acPool() {
-  var A = acState();
+function acPool(mode) {
+  var A = acS(mode);
   return (state.assets || []).filter(function (a) {
-    if (String(a.hidden).trim() === '是' || /報廢|遺失/.test(a.status || '')) return false;
+    if (String(a.hidden).trim() === '是' || /報廢|遺失|淘汰/.test(a.status || '')) return false;
     var d = assetDeptOf(a);
     if (d !== '兩部門' && d !== A.dept) return false;
     return A.cat === '全部' || a.cat === A.cat;
   });
 }
-function renderAcList() {
-  var A = acState(), pool = acPool(), q = document.getElementById('ac-q').value.trim().toLowerCase();
+function renderAcList(mode) {
+  var M = AC_MODES[mode], A = acS(mode), pool = acPool(mode), q = acEl(mode, 'q').value.trim().toLowerCase();
   var done = pool.filter(function (a) { return A.marks[a.no]; }).length;
-  var bad = pool.filter(function (a) { var m = A.marks[a.no]; return m && m.r !== '✓'; }).length;
-  document.getElementById('ac-prog').innerHTML = '已盤 <b>' + done + '</b> / ' + pool.length + ' 筆' + (bad ? '・需處理 <b style="color:var(--accent)">' + bad + '</b>' : '');
+  var bad = pool.filter(function (a) { var m = A.marks[a.no]; return m && m.r !== M.rest; }).length;
+  acEl(mode, 'prog').innerHTML = '已' + M.unit + ' <b>' + done + '</b> / ' + pool.length + ' 筆' + (bad ? '・' + (mode === 'count' ? '淘汰' : '需處理') + ' <b style="color:var(--accent)">' + bad + '</b>' : '');
   var show = pool.filter(function (a) { return !q || (a.name + ' ' + a.no + ' ' + (a.keeper || '')).toLowerCase().indexOf(q) !== -1; });
-  var box = document.getElementById('ac-list');
-  if (!pool.length) { box.innerHTML = '<p style="color:var(--ink-soft);text-align:center;padding:16px 0">這個部門／類別目前沒有可盤點的財產</p>'; return; }
+  var box = acEl(mode, 'list');
+  if (!pool.length) { box.innerHTML = '<p style="color:var(--ink-soft);text-align:center;padding:16px 0">這個部門／類別目前沒有可' + M.noun + '的財產</p>'; return; }
   box.innerHTML = show.map(function (a) {
-    var m = A.marks[a.no], cls = m ? (m.r === '✓' ? ' done-ok' : m.r === '△' ? ' done-fix' : ' done-bad') : '';
+    var m = A.marks[a.no], cls = m ? (AC_CLS[m.r] === 'r0' ? ' done-ok' : AC_CLS[m.r] === 'r1' ? ' done-fix' : ' done-bad') : '';
     var nos = esc(a.no).replace(/'/g, '');
+    var need = m && M.need.indexOf(m.r) !== -1, opt = m && mode === 'count' && m.r === '淘汰';
     return '<div class="ac-row' + cls + '"><div class="ac-top"><div class="nm">' + esc(a.name)
       + '<small>' + esc(a.no) + '・' + esc(a.cat) + (a.keeper ? '・' + esc(a.keeper) : '') + (a.qty && a.qty !== '1' ? '・數量 ' + esc(a.qty) : '') + (a.status && a.status !== '使用中' ? '・' + esc(a.status) : '') + '</small></div>'
-      + '<div class="ac-btns">' + AC_RES.map(function (r, i) {
-        return '<button type="button" class="r' + i + (m && m.r === r ? ' on' : '') + '" onclick="acMark(\'' + nos + '\',\'' + r + '\')" aria-label="' + ['正常', '損壞需維修', '不堪使用'][i] + '">' + r + '</button>';
+      + '<div class="ac-btns">' + M.res.map(function (r) {
+        return '<button type="button" class="' + AC_CLS[r] + (r.length > 1 ? ' wide' : '') + (m && m.r === r ? ' on' : '') + '" onclick="acMark(\'' + mode + '\',\'' + nos + '\',\'' + r + '\')" aria-label="' + AC_TIP[r] + '">' + r + '</button>';
       }).join('') + '</div></div>'
-      + (m && m.r !== '✓' ? '<input type="text" class="ac-note" maxlength="300" placeholder="狀況說明（例如：輪子脫落、書頁破損）" value="' + esc(m.note || '') + '" oninput="acNote(\'' + nos + '\',this.value)">' : '')
+      + (need || opt ? '<input type="text" class="ac-note" maxlength="300" placeholder="' + (opt ? '淘汰原因（選填）' : '狀況說明（例如：輪子脫落、書頁破損）') + '" value="' + esc(m.note || '') + '" oninput="acNote(\'' + mode + '\',\'' + nos + '\',this.value)">' : '')
       + '</div>';
   }).join('') || '<p style="color:var(--ink-soft);text-align:center">沒有符合篩選的財產</p>';
 }
-function acMark(no, r) {
-  var A = acState(), m = A.marks[no];
+function acMark(mode, no, r) {
+  var A = acS(mode), m = A.marks[no];
   if (m && m.r === r) delete A.marks[no]; else A.marks[no] = { r: r, note: m ? m.note : '' };
-  renderAcList();
+  renderAcList(mode);
 }
-function acNote(no, v) { var m = acState().marks[no]; if (m) m.note = v; }
-function acMarkRestOk() {
-  var A = acState(), n = 0;
-  acPool().forEach(function (a) { if (!A.marks[a.no]) { A.marks[a.no] = { r: '✓', note: '' }; n++; } });
-  renderAcList();
-  toast(n ? '已將 ' + n + ' 筆標為 ✓ 正常' : '全部都已盤點');
+function acNote(mode, no, v) { var m = acS(mode).marks[no]; if (m) m.note = v; }
+function acMarkRest(mode) {
+  var M = AC_MODES[mode], A = acS(mode), n = 0;
+  acPool(mode).forEach(function (a) { if (!A.marks[a.no]) { A.marks[a.no] = { r: M.rest, note: '' }; n++; } });
+  renderAcList(mode);
+  toast(n ? '已將 ' + n + ' 筆標為「' + M.rest + '」' : '全部都已' + M.unit);
 }
-async function submitAssetCount() {
-  var A = acState(), pool = acPool();
+async function submitAc(mode) {
+  var M = AC_MODES[mode], A = acS(mode), pool = acPool(mode);
   var items = pool.filter(function (a) { return A.marks[a.no]; }).map(function (a) { return { no: a.no, result: A.marks[a.no].r, note: (A.marks[a.no].note || '').trim() }; });
-  if (!items.length) { toast('請先盤點至少一筆財產', true); return; }
-  var miss = items.filter(function (x) { return x.result !== '✓' && !x.note; });
+  if (!items.length) { toast('請先' + M.unit + '至少一筆財產', true); return; }
+  var miss = items.filter(function (x) { return M.need.indexOf(x.result) !== -1 && !x.note; });
   if (miss.length) { toast('△／✗ 的財產請簡述狀況（' + miss.length + ' 筆）', true); return; }
-  if (items.length < pool.length && !confirm('還有 ' + (pool.length - items.length) + ' 筆沒盤點，要先送出已盤的 ' + items.length + ' 筆嗎？')) return;
-  var date = document.getElementById('ac-date').value;
+  var retire = items.filter(function (x) { return x.result === '淘汰' || x.result === '✗'; }).length;
+  var msg = [];
+  if (items.length < pool.length) msg.push('還有 ' + (pool.length - items.length) + ' 筆沒' + M.unit + '，先送出已' + M.unit + '的 ' + items.length + ' 筆');
+  if (retire) msg.push(retire + ' 筆會在財產清冊標示「淘汰」');
+  if (msg.length && !confirm(msg.join('；') + '，確定送出？')) return;
+  var date = acEl(mode, 'date').value;
   busy(true);
   try {
-    var res = await api({ action: 'assetCount', op: 'submit', date: date ? fromInputDate(date) : '', dept: A.dept, scope: A.cat,
-      items: items, sync: document.getElementById('ac-sync').checked });
+    var res = await api({ action: 'assetCount', op: 'submit', kind: M.kind, date: date ? fromInputDate(date) : '', dept: A.dept, scope: A.cat, items: items });
     busy(false);
     if (!res.ok) { toast(res.error === 'UNKNOWN_ACTION' ? '後端尚未更新（AssetCount.gs），請先部署新版本' : (res.message || '送出失敗'), true); return; }
-    toast('✅ 盤點 ' + res.n + ' 筆：✓' + res.counts['✓'] + '　△' + res.counts['△'] + '　✗' + res.counts['✗'] + (res.synced.length ? '；清冊狀態已更新 ' + res.synced.length + ' 筆' : ''));
+    toast('✅ ' + M.noun + ' ' + res.n + ' 筆：' + M.res.map(function (r) { return r + ' ' + (res.counts[r] || 0); }).join('　') + (res.synced && res.synced.length ? '；清冊狀態已更新 ' + res.synced.length + ' 筆' : ''));
     items.forEach(function (x) { delete A.marks[x.no]; });
-    if (res.synced.length) { state.assets = null; state.rotAssets = null; state.repAssets = null; await fetchAssets(false); }
-    renderAcList();
-    loadAcHistory();
+    if (res.synced && res.synced.length) { state.assets = null; state.rotAssets = null; state.repAssets = null; state.retired = null; await fetchAssets(false); }
+    renderAcList(mode);
+    loadAcHistory(mode);
+    if (mode === 'check' && res.repair && res.repair.length) {
+      state.repQueue = res.repair.map(function (x) { x.date = res.date; return x; });
+      await loadToyAssets();
+      switchToyTab('form');
+      fillFromQueue();
+      toast('🔧 有 ' + res.repair.length + ' 筆需維修，請接著填寫檢修細項');
+    }
   } catch (e) { busy(false); toast('連線失敗，請再試一次', true); }
 }
-async function loadAcHistory() {
-  var box = document.getElementById('ac-hist');
+async function loadAcHistory(mode) {
+  var M = AC_MODES[mode], A = acS(mode), box = acEl(mode, 'hist');
   try {
-    var res = await api({ action: 'assetCount', op: 'history' });
+    var res = await api({ action: 'assetCount', op: 'history', kind: M.kind });
     if (!res.ok) { box.innerHTML = '<p style="color:var(--ink-soft)">' + esc(res.error === 'UNKNOWN_ACTION' ? '後端尚未更新（AssetCount.gs）' : (res.message || '讀取失敗')) + '</p>'; return; }
-    state.ac.hist = res.batches || []; state.ac.canRemove = !!res.canRemove;
-    if (!state.ac.hist.length) { box.innerHTML = '<p style="color:var(--ink-soft)">還沒有盤點紀錄</p>'; return; }
-    box.innerHTML = state.ac.hist.map(function (b, i) {
-      return '<div class="ac-hist" onclick="acToggleHist(' + i + ')"><div class="t">' + esc(b.date) + '・' + esc(b.dept || '全部') + '・' + esc(b.scope) + '</div>'
-        + '<div class="m">' + esc(b.by) + '　共 ' + b.n + ' 筆：✓' + b.ok + '　△' + b.fix + '　✗' + b.bad + '</div><div class="d" id="ac-hd-' + i + '" style="display:none"></div></div>';
+    A.hist = res.batches || []; A.canRemove = !!res.canRemove;
+    if (!A.hist.length) { box.innerHTML = '<p style="color:var(--ink-soft)">還沒有' + M.noun + '紀錄</p>'; return; }
+    box.innerHTML = A.hist.map(function (b, i) {
+      return '<div class="ac-hist" onclick="acToggleHist(\'' + mode + '\',' + i + ')"><div class="t">' + esc(b.date) + '・' + esc(b.dept || '全部') + '・' + esc(b.scope) + '</div>'
+        + '<div class="m">' + esc(b.by) + '　共 ' + b.n + ' 筆：' + M.res.map(function (r) { return r + ' ' + ((b.c || {})[r] || 0); }).join('　') + '</div><div class="d" id="' + M.p + '-hd-' + i + '" style="display:none"></div></div>';
     }).join('');
   } catch (e) { box.innerHTML = '<p style="color:var(--ink-soft)">連線失敗</p>'; }
 }
-async function acToggleHist(i) {
-  var el = document.getElementById('ac-hd-' + i), b = state.ac.hist[i];
+async function acToggleHist(mode, i) {
+  var A = acS(mode), el = acEl(mode, 'hd-' + i), b = A.hist[i];
   if (el.style.display === 'block') { el.style.display = 'none'; return; }
   el.style.display = 'block'; el.textContent = '讀取中…';
   try {
     var res = await api({ action: 'assetCount', op: 'detail', batch: b.batch });
     if (!res.ok) { el.textContent = res.message || '讀取失敗'; return; }
-    var rows = res.items.slice().sort(function (x, y) { return (x.result > y.result ? -1 : 1); });
-    el.innerHTML = rows.map(function (x) { return esc(x.result.charAt(0)) + ' ' + esc(x.no) + ' ' + esc(x.name) + (x.note ? '：' + esc(x.note) : ''); }).join('<br>')
-      + (state.ac.canRemove ? '<br><button type="button" class="row-btn" style="margin-top:8px" onclick="event.stopPropagation();acRemove(' + i + ')">🗑 刪除這批盤點</button>' : '');
+    el.innerHTML = res.items.map(function (x) { return esc(x.result.split(' ')[0]) + ' ' + esc(x.no) + ' ' + esc(x.name) + (x.note ? '：' + esc(x.note) : ''); }).join('<br>')
+      + (A.canRemove ? '<br><button type="button" class="row-btn" style="margin-top:8px" onclick="event.stopPropagation();acRemove(\'' + mode + '\',' + i + ')">🗑 刪除這一批</button>' : '');
   } catch (e) { el.textContent = '連線失敗'; }
 }
-async function acRemove(i) {
-  var b = state.ac.hist[i];
-  if (!confirm('確定刪除 ' + b.date + ' 這批盤點（' + b.n + ' 筆）？清冊狀態不會還原。')) return;
+async function acRemove(mode, i) {
+  var b = acS(mode).hist[i];
+  if (!confirm('確定刪除 ' + b.date + ' 這一批（' + b.n + ' 筆）？清冊狀態不會還原。')) return;
   busy(true);
   try { var res = await api({ action: 'assetCount', op: 'remove', batch: b.batch }); busy(false);
-    if (!res.ok) { toast(res.message || '刪除失敗', true); return; } toast('已刪除這批盤點'); loadAcHistory();
+    if (!res.ok) { toast(res.message || '刪除失敗', true); return; } toast('已刪除這一批'); loadAcHistory(mode);
   } catch (e) { busy(false); toast('連線失敗', true); }
 }
+async function loadRetired() {
+  if (state.retired) return;
+  try { var res = await api({ action: 'assetCount', op: 'retired' }); if (res.ok) { state.retired = res.retired || {}; if (typeof renderAssetList === 'function' && state.assets) renderAssetList(); } } catch (e) {}
+}
 async function exportAssetCount() {
-  var A = acState(), dept = A.xpDept;
+  var dept = acS('count').xpDept;
   busy(true);
   try {
     await loadSheetJs();
@@ -3333,19 +3408,18 @@ async function exportAssetCount() {
     var list = (state.assets || []).filter(function (a) { return String(a.hidden).trim() !== '是'; });
     if (dept) list = list.filter(function (a) { var d = assetDeptOf(a); return d === dept || d === '兩部門'; });
     if (!list.length) { toast('沒有財產資料', true); return; }
-    var wb = XLSX.utils.book_new(), used = {};
-    var cats = [];
+    var wb = XLSX.utils.book_new(), used = {}, cats = [];
     list.forEach(function (a) { if (cats.indexOf(a.cat) === -1) cats.push(a.cat); });
     cats.forEach(function (c) {
       var part = list.filter(function (a) { return a.cat === c; }).sort(function (x, y) { return x.no < y.no ? -1 : 1; });
-      XLSX.utils.book_append_sheet(wb, acSheetWs(part, res.counts || {}, res.repairs || {}, dept, c), xpSheetName(c, used));
+      XLSX.utils.book_append_sheet(wb, acSheetWs(part, res.counts || {}, res.repairs || {}, dept, c, res.retired || {}), xpSheetName(c, used));
     });
     XLSX.writeFile(wb, '財產清冊盤點紀錄_' + (dept || '全部') + '_' + vsYmd(0).replace(/-/g, '') + '.xlsx');
     toast('✅ 已匯出盤點紀錄表');
   } catch (e) { busy(false); toast('匯出失敗：' + (e.message || e), true); }
 }
-function acSheetWs(list, counts, repairs, dept, cat) {
-  var H1 = ['財產編號', '財產名稱', '數量', '單價', '總價', '購置日期', '使用年限', '保管人', '盤點日期／盤點結果', '', '', '維修／汰換紀錄'];
+function acSheetWs(list, counts, repairs, dept, cat, retired) {
+  var H1 = ['財產編號', '財產名稱', '數量', '單價', '總價', '購置日期', '使用年限', '保管人', '盤點／定期檢核日期與結果', '', '', '維修／汰換紀錄'];
   var n = H1.length, aoa = [], merges = [];
   var blank = function () { var a = []; for (var i = 0; i < n; i++) a.push(''); return a; };
   var org = dept ? cleanOrgTitle(dept) : '星安教育集團';
@@ -3356,12 +3430,14 @@ function acSheetWs(list, counts, repairs, dept, cat) {
   var h2 = blank(); h2[8] = '第 1 次'; h2[9] = '第 2 次'; h2[10] = '第 3 次'; aoa.push(h2);
   list.forEach(function (a) {
     var cs = counts[a.no] || [], row = [a.no, a.name, a.qty, a.unit, a.total, a.date, a.life, a.keeper];
-    for (var k = 0; k < 3; k++) { var x = cs[k]; row.push(x ? x.date + '\n' + x.result + '\n盤點人：' + x.by : '年　月　日\n\n盤點人：'); }
-    row.push((repairs[a.no] || []).join('\n'));
+    for (var k = 0; k < 3; k++) { var x = cs[k]; row.push(x ? x.date + '\n' + (x.kind === '盤點' ? '盤點：' : '檢核：') + x.result + '\n' + x.by : '年　月　日\n\n'); }
+    var rec = (repairs[a.no] || []).slice();
+    if (retired && retired[a.no]) rec.push(retired[a.no] + ' 淘汰');
+    row.push(rec.join('\n'));
     aoa.push(row.map(function (v) { return v == null ? '' : String(v).replace(/^'/, ''); }));
   });
   var tableEnd = aoa.length - 1;
-  ['※盤點結果：✓ 代表正常　△ 代表損壞需維修　✗ 代表不堪使用',
+  ['※盤點結果：留存／淘汰　※定期檢核：✓ 代表正常　△ 代表損壞需維修　✗ 代表不堪使用',
     '註：搭配訪視指標「行政管理－總務及財務管理－財產清冊詳盡，並由專人保管，定期更新與盤點」及「教保活動－當天使用的各種教（玩）具或素材應清潔，並留有相關紀錄」。維修／汰換紀錄取自表格中心「財產檢修紀錄」。'
   ].forEach(function (t) { var r = blank(); r[0] = t; aoa.push(r); merges.push({ s: { r: aoa.length - 1, c: 0 }, e: { r: aoa.length - 1, c: n - 1 } }); });
   var ws = XLSX.utils.aoa_to_sheet(aoa);
@@ -3381,7 +3457,7 @@ function acSheetWs(list, counts, repairs, dept, cat) {
       st.border = box;
       if (R <= 2) { st.font = { name: 'PMingLiU', sz: 10, bold: true }; st.fill = { patternType: 'solid', fgColor: { rgb: 'F7F3EA' } }; }
       else if (C === 1 || C === 11) st.alignment = { vertical: 'center', horizontal: 'left', wrapText: true };
-      if (R > 2 && C >= 8 && C <= 10 && /△|✗/.test(String(ws[ref].v))) st.font = { name: 'PMingLiU', sz: 10, bold: true, color: { rgb: 'B84A2F' } };
+      if (R > 2 && C >= 8 && C <= 10 && /△|✗|淘汰/.test(String(ws[ref].v))) st.font = { name: 'PMingLiU', sz: 10, bold: true, color: { rgb: 'B84A2F' } };
     } else st.alignment = { vertical: 'center', horizontal: 'left', wrapText: true };
     ws[ref].s = st;
   }
@@ -3394,11 +3470,12 @@ function switchAssetTab(tab) {
   document.getElementById('asset-tab-import').classList.toggle('active', tab === 'import');
   document.getElementById('asset-tab-count').classList.toggle('active', tab === 'count');
   document.getElementById('asset-count-panel').style.display = tab === 'count' ? 'block' : 'none';
-  if (tab === 'count') openAssetCount();
+  if (tab === 'count') openAc('count');
   document.getElementById('asset-add-panel').style.display = tab === 'add' ? 'block' : 'none';
   document.getElementById('asset-list-panel').style.display = tab === 'list' ? 'block' : 'none';
   document.getElementById('asset-import-panel').style.display = tab === 'import' ? 'block' : 'none';
   if (tab === 'list' && state.assets === null) fetchAssets(false);
+  if (tab === 'list') loadRetired();
   if (tab === 'import') renderImport();
 }
 
@@ -3662,7 +3739,7 @@ function renderAssetFilterChips() {
 
 function statusClass(st) {
   if (st === '使用中') return 'st-ok';
-  if (st === '報廢' || st === '遺失') return 'st-warn';
+  if (st === '報廢' || st === '遺失' || st === '淘汰') return 'st-warn';
   return 'st-idle'; // 維修中等
 }
 
@@ -3719,7 +3796,7 @@ function renderAssetList() {
       '<div class="asset-main">' +
       '<div class="l1"><span class="ano">' + esc(a.no) + '</span>' +
       '<span class="aname">' + esc(a.name) + '</span>' +
-      '<span class="astatus ' + statusClass(a.status) + '">' + esc(a.status || '使用中') + '</span></div>' +
+      '<span class="astatus ' + statusClass(a.status) + '">' + esc(a.status || '使用中') + (a.status === '淘汰' && state.retired && state.retired[a.no] ? ' ' + esc(state.retired[a.no]) : '') + '</span></div>' +
       '<div class="l2">' + esc(meta.join('・')) + (a.note ? '<br>備註：' + esc(a.note) : '') + '</div>' +
       '</div>' +
       (state.showHidden
@@ -5059,7 +5136,7 @@ async function openRotation() {
     try {
       var res = await api({ action: 'assetList' });
       state.rotAssets = res.ok ? (res.assets || []).filter(function (a) {
-        return (a.cat === '教玩具' || a.cat === '自製教具') && String(a.hidden).trim() !== '是' && !/報廢|遺失/.test(a.status || ''); // v4.10：自製教具也可從清冊挑
+        return (a.cat === '教玩具' || a.cat === '自製教具') && String(a.hidden).trim() !== '是' && !/報廢|遺失|淘汰/.test(a.status || ''); // v4.10：自製教具也可從清冊挑
       }) : [];
     } catch (e) { state.rotAssets = []; }
   }
