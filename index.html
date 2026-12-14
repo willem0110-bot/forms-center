@@ -826,10 +826,10 @@ body.manage-mode .manage-box{display:block}
   <div class="card c-toy" onclick="openToy()">
     <div class="bar"></div>
     <div class="inner">
-      <div class="emoji">🧸</div>
+      <div class="emoji">🔧</div>
       <div>
-        <h3>教玩具／圖書檢修紀錄</h3>
-        <div class="en-name">Toy &amp; Book Maintenance</div>
+        <h3>財產檢修紀錄</h3>
+        <div class="en-name">Asset Maintenance</div>
         <p>從財產清冊挑設施設備、教玩具、自製教具或圖書<br>損壞、送修、報廢登記・送出後自動更新清冊狀態</p>
       </div>
       <div class="arrow">→</div>
@@ -1008,7 +1008,7 @@ body.manage-mode .manage-box{display:block}
 <div class="form-view" id="view-toy">
   <div class="back-bar">
     <button class="back-btn" onclick="goHome()">‹ 返回</button>
-    <span class="form-title">教玩具／圖書檢修紀錄<span class="en-name">Toy &amp; Book Maintenance Log</span></span>
+    <span class="form-title">財產檢修紀錄<span class="en-name">Asset Maintenance Log</span></span>
   </div>
   <div class="panel">
     <div class="field">
@@ -1758,6 +1758,7 @@ body.manage-mode .manage-box{display:block}
  * v3.1：教玩具輪替紀錄（每班每月；財產清冊挑選＋自製教具、更換前後照片）
  * v3.2：急救箱 15 項耗材檢核（每月；原在合規台表單，改由表格中心填寫、合規台讀取 FirstAid_Check）
  * v3.4：消毒水濃度改為 漂白水 1000／5000ppm、次氯酸水 中濃度 100ppm
+ * v4.31：「教玩具／圖書檢修紀錄」更名「財產檢修紀錄」
  * v4.30：檢修紀錄挑選範圍加入設施設備（全部／設施設備／教玩具／自製教具／圖書分開篩選；清冊外也可選這四類；後端 ToyRepair.gs v1.2 類別照實記錄）
  * v4.29：待簽核區分托嬰部／幼兒部（首頁各部門各一顆、清單與整月簽核依部門；後端 Signoff.gs v1.1、Edit.gs v1.4）
  * v4.28：首頁紫色「待簽核」可點：直接開該表並只列待簽核紀錄（可切回近期紀錄）；後端 Edit.gs v1.3 list 支援 unsigned
@@ -2084,7 +2085,7 @@ var EXPORT_FORMS = [
   { form: 'pest', title: '病媒防制與衛生檢核' }, { form: 'cctv', title: '監視器與影像管理' },
   { form: 'infection', title: '衛生保健與感控月檢' }, { form: 'firstaid', title: '急救箱耗材檢核' },
   { form: 'rotation', title: '教玩具輪替' }, { form: 'books', title: '圖書管理總表' }, { form: 'finance', title: '收退費對帳', manager: true },
-  { form: 'toy', title: '教玩具／圖書檢修' }, { form: 'visitor', title: '訪客出入登記' },
+  { form: 'toy', title: '財產檢修' }, { form: 'visitor', title: '訪客出入登記' },
   { form: 'handover', title: '請假交辦事項', manager: true }
 ];
 function xpTitle(form) { var f = EXPORT_FORMS.filter(function (x) { return x.form === form; })[0]; return f ? f.title : form; }
@@ -3361,7 +3362,7 @@ function acSheetWs(list, counts, repairs, dept, cat) {
   });
   var tableEnd = aoa.length - 1;
   ['※盤點結果：✓ 代表正常　△ 代表損壞需維修　✗ 代表不堪使用',
-    '註：搭配訪視指標「行政管理－總務及財務管理－財產清冊詳盡，並由專人保管，定期更新與盤點」及「教保活動－當天使用的各種教（玩）具或素材應清潔，並留有相關紀錄」。維修／汰換紀錄取自表格中心「教玩具／圖書檢修紀錄」。'
+    '註：搭配訪視指標「行政管理－總務及財務管理－財產清冊詳盡，並由專人保管，定期更新與盤點」及「教保活動－當天使用的各種教（玩）具或素材應清潔，並留有相關紀錄」。維修／汰換紀錄取自表格中心「財產檢修紀錄」。'
   ].forEach(function (t) { var r = blank(); r[0] = t; aoa.push(r); merges.push({ s: { r: aoa.length - 1, c: 0 }, e: { r: aoa.length - 1, c: n - 1 } }); });
   var ws = XLSX.utils.aoa_to_sheet(aoa);
   ws['!merges'] = merges;
@@ -5590,7 +5591,7 @@ function openEdit(form, row) {
   var res = x.res, cur = {};
   res.headers.forEach(function (h, i) { cur[h] = x.r[i]; });
   state.edit = { form: form, row: row, stamp: x.m.stamp, fields: res.fields, orig: {} };
-  document.getElementById('em-title').textContent = '修改：' + (res.title || '紀錄');
+  document.getElementById('em-title').textContent = '修改：' + (form === 'toy' ? '財產檢修' : (res.title || '紀錄'));
   var who = cur['記錄人'] || cur['清潔人員'] || cur['登記人'] || cur['巡檢人'] || cur['檢核人'] || cur['對帳人'] || cur['更換人員'] || '';
   document.getElementById('em-meta').textContent = (who ? '填寫人：' + who + '　' : '') + (cur['建立時間戳'] ? '建立：' + cur['建立時間戳'] : '') +
     '\n儲存後會留下修改紀錄（誰、何時、改了什麼）';
