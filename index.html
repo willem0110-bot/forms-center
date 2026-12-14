@@ -793,6 +793,20 @@ body.manage-mode .manage-box{display:block}
     </div>
   </div>
 
+  <div class="card c-toy" onclick="openToy()">
+    <div class="bar"></div>
+    <div class="inner">
+      <div class="emoji">🔧</div>
+      <div>
+        <h3>財產檢修紀錄</h3>
+        <div class="en-name">Asset Maintenance</div>
+        <p>每季定期檢核（✓正常／△需維修／✗不堪使用）<br>損壞送修、報廢登記・自動更新財產清冊狀態</p>
+        <div class="st" id="st-toycheck"></div>
+      </div>
+      <div class="arrow">→</div>
+    </div>
+  </div>
+
   <!-- ===== 05 其他 ===== -->
   <div class="section-head mt">
     <div><span class="num">05</span><span class="label">OTHER 其他</span></div>
@@ -821,19 +835,6 @@ body.manage-mode .manage-box{display:block}
         <div class="en-name">Leave Handover</div>
         <p>請假前把班級工作逐項交給代理人<br>代理人確認收到・逐項打勾・回報</p>
         <div class="st" id="st-handover"></div>
-      </div>
-      <div class="arrow">→</div>
-    </div>
-  </div>
-
-  <div class="card c-toy" onclick="openToy()">
-    <div class="bar"></div>
-    <div class="inner">
-      <div class="emoji">🔧</div>
-      <div>
-        <h3>財產檢修紀錄</h3>
-        <div class="en-name">Asset Maintenance</div>
-        <p>定期檢核（✓正常／△需維修／✗不堪使用）<br>損壞送修、報廢登記・自動更新財產清冊狀態</p>
       </div>
       <div class="arrow">→</div>
     </div>
@@ -1777,6 +1778,7 @@ body.manage-mode .manage-box{display:block}
  * v3.1：教玩具輪替紀錄（每班每月；財產清冊挑選＋自製教具、更換前後照片）
  * v3.2：急救箱 15 項耗材檢核（每月；原在合規台表單，改由表格中心填寫、合規台讀取 FirstAid_Check）
  * v3.4：消毒水濃度改為 漂白水 1000／5000ppm、次氯酸水 中濃度 100ppm
+ * v4.33：「財產檢修紀錄」移到「04 每季」，卡片顯示本季定期檢核狀態
  * v4.32：財產清冊「盤點」改逐筆 留存／淘汰（淘汰→清冊狀態淘汰＋淘汰日期）；原 ✓△✗ 移到「財產檢修紀錄」成為「定期檢核」分頁：△→帶到檢修登記填細項與追蹤、✗→淘汰＋淘汰日期；瀏覽清冊顯示淘汰日期（後端 AssetCount.gs v1.1）
  * v4.31：「教玩具／圖書檢修紀錄」更名「財產檢修紀錄」
  * v4.30：檢修紀錄挑選範圍加入設施設備（全部／設施設備／教玩具／自製教具／圖書分開篩選；清冊外也可選這四類；後端 ToyRepair.gs v1.2 類別照實記錄）
@@ -3392,6 +3394,20 @@ async function acRemove(mode, i) {
     if (!res.ok) { toast(res.message || '刪除失敗', true); return; } toast('已刪除這一批'); loadAcHistory(mode);
   } catch (e) { busy(false); toast('連線失敗', true); }
 }
+async function loadToyCheckStatus() { // v4.33：本季（托嬰部首頁）定期檢核狀態
+  try {
+    var res = await api({ action: 'assetCount', op: 'history', kind: '定期檢核' });
+    if (!res.ok) return;
+    var t = vsYmd(0).split('-'), q = Math.ceil(+t[1] / 3), y = t[0];
+    var hits = (res.batches || []).filter(function (b) {
+      var p = String(b.date).split('/'); return p[0] === y && Math.ceil(+p[1] / 3) === q && (!b.dept || b.dept === COMP_DEPT);
+    });
+    var n = hits.reduce(function (s, b) { return s + b.n; }, 0);
+    var fix = hits.reduce(function (s, b) { return s + ((b.c || {})['△'] || 0) + ((b.c || {})['✗'] || 0); }, 0);
+    setSt('st-toycheck', hits.length ? (fix ? 'part' : 'ok') : 'todo',
+      hits.length ? '本季已檢核 ' + n + ' 筆' + (fix ? '・需處理 ' + fix + ' 筆' : '・全部正常') : '本季尚未定期檢核');
+  } catch (e) {}
+}
 async function loadRetired() {
   if (state.retired) return;
   try { var res = await api({ action: 'assetCount', op: 'retired' }); if (res.ok) { state.retired = res.retired || {}; if (typeof renderAssetList === 'function' && state.assets) renderAssetList(); } } catch (e) {}
@@ -4499,6 +4515,7 @@ async function loadCompliance() {
     loadFirstAidStatus();
     loadHandoverStatus();
     loadSignPending();
+    loadToyCheckStatus();
   } catch (e) {
     document.getElementById('comp-note').textContent = '進度讀取失敗，請下拉重新整理';
   }
