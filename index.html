@@ -111,6 +111,14 @@ header{
 .card .bar{height:5px}
 .c-fridge .bar{background:var(--bar-fridge)}
 .c-clean .bar{background:var(--bar-clean)}
+.c-water .bar{background:#4F8FB5} .c-water .emoji{background:#E3F0F7}
+.wd-chk{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:#fff;font-size:15px;cursor:pointer}
+.wd-chk input{width:22px;height:22px;accent-color:var(--accent);flex-shrink:0}
+.wd-dev{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#fff;display:flex;gap:10px;align-items:center}
+.wd-dev .nm{flex:1;min-width:0;font-size:14.5px;line-height:1.5}
+.wd-dev .nm small{display:block;color:var(--ink-soft);font-size:12px}
+.wd-judge{margin-top:6px;font-size:13.5px;font-weight:700}
+.wd-judge.ok{color:#4E6B44}.wd-judge.bad{color:var(--accent)}
 .c-toy .bar{background:var(--bar-toy)}
 .c-asset .bar{background:var(--bar-asset)}
 .c-cctv .bar{background:var(--ink-soft)}
@@ -631,6 +639,20 @@ body.manage-mode .manage-box{display:block}
         <div class="en-name">Food Sample Retention</div>
         <p>每道菜 ≥ 50g・附留樣照片<br>週五留樣自動延到週一中午</p>
         <div class="st" id="st-sample"></div>
+      </div>
+      <div class="arrow">→</div>
+    </div>
+  </div>
+
+  <div class="card c-water" onclick="openWater()">
+    <div class="bar"></div>
+    <div class="inner">
+      <div class="emoji">🚰</div>
+      <div>
+        <h3>飲用水設備清潔與水質紀錄</h3>
+        <div class="en-name">Drinking Water Equipment</div>
+        <p>每日清潔・每月廠商維護（濾芯／清洗）<br>每季水質檢驗（大腸桿菌群等）</p>
+        <div class="st" id="st-water"></div>
       </div>
       <div class="arrow">→</div>
     </div>
@@ -1428,6 +1450,114 @@ body.manage-mode .manage-box{display:block}
   <div class="panel" id="pest-recent" style="display:none"></div>
 </div>
 
+<!-- ===== 飲用水設備水質檢驗及設備清潔維護紀錄（v4.34） ===== -->
+<div class="form-view" id="view-water">
+  <div class="back-bar">
+    <button class="back-btn" onclick="goHome()">‹ 返回</button>
+    <span class="form-title">飲用水設備紀錄<span class="en-name">Drinking Water Equipment</span></span>
+  </div>
+  <div class="tabbar">
+    <button id="wd-tab-daily" class="active" onclick="wdTab('daily')">🧽 每日清潔</button>
+    <button id="wd-tab-maint" onclick="wdTab('maint')">🔧 定期維護</button>
+    <button id="wd-tab-quality" onclick="wdTab('quality')">🧪 水質檢驗</button>
+    <button id="wd-tab-set" onclick="wdTab('set')" style="display:none">⚙️ 設備</button>
+  </div>
+  <div class="panel" id="wd-nodev" style="display:none"><p style="text-align:center;color:var(--ink-soft);line-height:1.8">還沒有設定飲水設備<br><span id="wd-nodev-tip">請園長／主任到「⚙️ 設備」新增</span></p></div>
+
+  <div id="wd-p-daily">
+    <div class="panel">
+      <div class="field"><label>日期</label><input type="date" id="wd-d-date" onchange="wdRenderDevChips('daily')"></div>
+      <div class="field"><label>設備<span class="hint">✓＝今天已清潔</span></label><div class="chips" id="wd-daily-dev"></div></div>
+      <div class="field">
+        <label>清潔項目</label>
+        <label class="wd-chk"><input type="checkbox" id="wd-d-a" checked>排水區／雜物清理</label>
+        <label class="wd-chk"><input type="checkbox" id="wd-d-b" checked>機殼外觀擦拭整潔</label>
+        <label class="wd-chk"><input type="checkbox" id="wd-d-c" checked>出水口周邊污漬與水垢擦拭</label>
+      </div>
+      <div class="field"><label>備註<span class="hint">選填</span></label><input type="text" id="wd-d-note" maxlength="300" placeholder="例如：出水口有水垢已用檸檬酸處理"></div>
+      <button class="submit-btn" onclick="submitWater('daily')">送出每日清潔</button>
+      <button class="secondary-btn" onclick="loadRecent('water_daily')">📋 查看近期紀錄</button>
+    </div>
+    <div class="panel" id="water_daily-recent" style="display:none"></div>
+    <div class="panel">
+      <div class="field"><label>匯出紙本格式<span class="hint">每日清潔月表＋設備維護與水質檢驗紀錄表</span></label></div>
+      <div class="field-row">
+        <div class="field"><label>設備</label><select id="wd-x-dev"></select></div>
+        <div class="field"><label>月份</label><input type="month" id="wd-x-month"></div>
+      </div>
+      <button type="button" class="secondary-btn" onclick="exportWater()">⬇️ 匯出 Excel</button>
+    </div>
+  </div>
+
+  <div id="wd-p-maint" style="display:none">
+    <div class="panel">
+      <div class="field"><label>維護日期</label><input type="date" id="wd-m-date" onchange="wdRenderDevChips('maint')"></div>
+      <div class="field"><label>設備<span class="hint">✓＝本月已維護</span></label><div class="chips" id="wd-maint-dev"></div></div>
+      <label class="wd-chk"><input type="checkbox" id="wd-m-patrol" checked>巡檢</label>
+      <div class="field" style="margin-top:6px"><label>濾芯更換<span class="hint">可複選，沒換就不選</span></label><div class="chips" id="wd-m-filters"></div></div>
+      <label class="wd-chk"><input type="checkbox" id="wd-m-wash" checked>設備清洗</label>
+      <div class="field" style="margin-top:6px"><label>其他<span class="hint">選填，例如管線清洗、更換零件</span></label><input type="text" id="wd-m-other" maxlength="200"></div>
+      <div class="field"><label>維護人員<span class="hint">廠商技師姓名</span></label><input type="text" id="wd-m-tech" maxlength="30" placeholder="例如：盧淑芬"></div>
+      <div class="field"><label>備註<span class="hint">選填</span></label><input type="text" id="wd-m-note" maxlength="300"></div>
+      <button class="submit-btn" onclick="submitWater('maint')">送出定期維護</button>
+      <button class="secondary-btn" onclick="loadRecent('water_maint')">📋 查看近期紀錄</button>
+    </div>
+    <div class="panel" id="water_maint-recent" style="display:none"></div>
+  </div>
+
+  <div id="wd-p-quality" style="display:none">
+    <div class="panel">
+      <div class="field"><label>檢驗日期</label><input type="date" id="wd-q-date" onchange="wdRenderDevChips('quality')"></div>
+      <div class="field"><label>設備<span class="hint">✓＝本季已檢驗</span></label><div class="chips" id="wd-quality-dev"></div></div>
+      <div class="field"><label>大腸桿菌群<span class="hint">MPN/100mL，標準 ≤ 6.0；未檢出填 &lt;1 或 ND</span></label><input type="text" id="wd-q-co" inputmode="decimal" oninput="wdJudge()"></div>
+      <div id="wd-q-more">
+        <div class="field"><label>硝酸鹽氮<span class="hint" id="wd-q-ni-hint">mg/L，標準 ≤ 10；自來水免填</span></label><input type="text" id="wd-q-ni" inputmode="decimal" oninput="wdJudge()"></div>
+        <div class="field"><label>砷<span class="hint" id="wd-q-ar-hint">mg/L，標準 ≤ 0.05；自來水免填</span></label><input type="text" id="wd-q-ar" inputmode="decimal" oninput="wdJudge()"></div>
+      </div>
+      <div class="wd-judge" id="wd-q-judge"></div>
+      <div class="field" style="margin-top:10px"><label>檢驗測定單位</label><input type="text" id="wd-q-lab" maxlength="60" placeholder="檢驗機構名稱"></div>
+      <div class="field"><label>備註<span class="hint">選填</span></label><input type="text" id="wd-q-note" maxlength="300"></div>
+      <div class="field">
+        <label>檢驗報告照片<span class="hint">選填，原始報告請另行存查</span></label>
+        <input type="file" id="pp-water" accept="image/*" style="display:none" onchange="pickPhoto('water', this)">
+        <button type="button" class="dropzone" onclick="document.getElementById('pp-water').click()">📷 拍照／選擇照片</button>
+        <img class="pp-preview" id="pv-water" alt="報告照片預覽">
+      </div>
+      <button class="submit-btn" onclick="submitWater('quality')">送出水質檢驗</button>
+      <button class="secondary-btn" onclick="loadRecent('water_quality')">📋 查看近期紀錄</button>
+    </div>
+    <div class="panel" id="water_quality-recent" style="display:none"></div>
+  </div>
+
+  <div id="wd-p-set" style="display:none">
+    <div class="panel">
+      <div class="field"><label>設備清單<span class="hint">點一台修改；停用後不會出現在填寫頁</span></label></div>
+      <div id="wd-set-list"></div>
+      <button type="button" class="secondary-btn" onclick="wdEditDevice(-1)">＋ 新增設備</button>
+    </div>
+    <div class="panel" id="wd-set-form" style="display:none">
+      <div class="field"><label id="wd-set-title">新增設備</label></div>
+      <div class="field"><label>設備名稱</label><input type="text" id="wd-s-name" maxlength="40" placeholder="例如：二樓飲水機"></div>
+      <div class="field"><label>放置位置</label><input type="text" id="wd-s-loc" maxlength="60" placeholder="例如：2F 走廊"></div>
+      <div class="field"><label>部門</label><div class="chips" id="wd-s-dept"></div></div>
+      <div class="field"><label>水源類別</label><div class="chips" id="wd-s-src"></div></div>
+      <div class="field"><label>設備設置單位</label><input type="text" id="wd-s-unit" maxlength="60" placeholder="例如：星安幼兒園"></div>
+      <div class="field-row">
+        <div class="field"><label>設備負責人</label><input type="text" id="wd-s-owner" maxlength="60" placeholder="例如：園長"></div>
+        <div class="field"><label>設備管理人</label><input type="text" id="wd-s-mgr" maxlength="60" placeholder="例如：園長"></div>
+      </div>
+      <div class="field"><label>連絡電話</label><input type="tel" id="wd-s-tel" maxlength="30"></div>
+      <div class="field-row">
+        <div class="field"><label>維護廠商</label><input type="text" id="wd-s-vendor" maxlength="60" placeholder="例如：展裕環境工程"></div>
+        <div class="field"><label>廠商電話</label><input type="tel" id="wd-s-vtel" maxlength="30"></div>
+      </div>
+      <div class="field"><label>狀態</label><div class="chips" id="wd-s-en"></div></div>
+      <button class="submit-btn" onclick="saveWaterDevice()">儲存設備</button>
+      <button class="secondary-btn" onclick="document.getElementById('wd-set-form').style.display='none'">取消</button>
+    </div>
+  </div>
+</div>
+
 <!-- ===== 請假交辦事項表（v4.20） ===== -->
 <div class="form-view" id="view-handover">
   <div class="back-bar">
@@ -1778,6 +1908,7 @@ body.manage-mode .manage-box{display:block}
  * v3.1：教玩具輪替紀錄（每班每月；財產清冊挑選＋自製教具、更換前後照片）
  * v3.2：急救箱 15 項耗材檢核（每月；原在合規台表單，改由表格中心填寫、合規台讀取 FirstAid_Check）
  * v3.4：消毒水濃度改為 漂白水 1000／5000ppm、次氯酸水 中濃度 100ppm
+ * v4.34：新增「飲用水設備水質檢驗及設備清潔維護紀錄」（每日清潔／定期維護／水質檢驗／設備設定；匯出紙本格式；後端 Water.gs v1.0、Edit.gs v1.5、Export.gs v1.4）
  * v4.33：「財產檢修紀錄」移到「04 每季」，卡片顯示本季定期檢核狀態
  * v4.32：財產清冊「盤點」改逐筆 留存／淘汰（淘汰→清冊狀態淘汰＋淘汰日期）；原 ✓△✗ 移到「財產檢修紀錄」成為「定期檢核」分頁：△→帶到檢修登記填細項與追蹤、✗→淘汰＋淘汰日期；瀏覽清冊顯示淘汰日期（後端 AssetCount.gs v1.1）
  * v4.31：「教玩具／圖書檢修紀錄」更名「財產檢修紀錄」
@@ -2108,7 +2239,8 @@ var EXPORT_FORMS = [
   { form: 'infection', title: '衛生保健與感控月檢' }, { form: 'firstaid', title: '急救箱耗材檢核' },
   { form: 'rotation', title: '教玩具輪替' }, { form: 'books', title: '圖書管理總表' }, { form: 'finance', title: '收退費對帳', manager: true },
   { form: 'toy', title: '財產檢修' }, { form: 'visitor', title: '訪客出入登記' },
-  { form: 'handover', title: '請假交辦事項', manager: true }
+  { form: 'handover', title: '請假交辦事項', manager: true },
+  { form: 'water_daily', title: '飲水機每日清潔' }, { form: 'water_maint', title: '飲水機定期維護' }, { form: 'water_quality', title: '飲水機水質檢驗' }
 ];
 function xpTitle(form) { var f = EXPORT_FORMS.filter(function (x) { return x.form === form; })[0]; return f ? f.title : form; }
 function xpDeptOpts() {
@@ -3394,6 +3526,263 @@ async function acRemove(mode, i) {
     if (!res.ok) { toast(res.message || '刪除失敗', true); return; } toast('已刪除這一批'); loadAcHistory(mode);
   } catch (e) { busy(false); toast('連線失敗', true); }
 }
+/* ============================================================
+ * v4.34：飲用水設備水質檢驗及設備清潔維護紀錄（後端 Water.gs：action=water）
+ * ============================================================ */
+var WD_FILTERS = ['第一道', '第二道', '第三道', '第四道', '第五道', '限流閥', '新機', '其他'];
+function wdS() { if (!state.wd) state.wd = { devices: [], tab: 'daily', pick: {}, filters: [], status: null, src: '自來水' }; return state.wd; }
+async function openWater() {
+  var W = wdS(), t = vsYmd(0);
+  ['wd-d-date', 'wd-m-date', 'wd-q-date'].forEach(function (id) { var e = document.getElementById(id); if (!e.value) e.value = t; });
+  var xm = document.getElementById('wd-x-month'); if (!xm.value) xm.value = t.slice(0, 7);
+  openForm('water');
+  busy(true);
+  try {
+    var res = await api({ action: 'water', op: 'devices' });
+    var st = await api({ action: 'water', op: 'status' });
+    busy(false);
+    if (!res.ok) { toast(res.error === 'UNKNOWN_ACTION' ? '後端尚未更新（Water.gs），請先部署新版本' : (res.message || '讀取失敗'), true); return; }
+    W.devices = res.devices || []; W.canManage = !!res.canManage; W.status = st.ok ? st : null;
+  } catch (e) { busy(false); toast('連線失敗，請再試一次', true); return; }
+  document.getElementById('wd-tab-set').style.display = W.canManage ? '' : 'none';
+  document.getElementById('wd-nodev-tip').textContent = W.canManage ? '請到「⚙️ 設備」新增飲水機' : '請園長／主任到「⚙️ 設備」新增';
+  var fw = document.getElementById('wd-m-filters'); fw.innerHTML = '';
+  WD_FILTERS.forEach(function (f) { fw.appendChild(chipBtn(f, W.filters.indexOf(f) !== -1, function () {
+    var i = W.filters.indexOf(f); if (i === -1) W.filters.push(f); else W.filters.splice(i, 1); openWaterFilters(); })); });
+  var xs = document.getElementById('wd-x-dev');
+  xs.innerHTML = W.devices.map(function (d) { return '<option value="' + esc(d['設備ID']) + '">' + esc(d['設備名稱']) + (d['放置位置'] ? '（' + esc(d['放置位置']) + '）' : '') + '</option>'; }).join('');
+  wdTab(W.tab || 'daily');
+}
+function openWaterFilters() {
+  var W = wdS(), fw = document.getElementById('wd-m-filters'); fw.innerHTML = '';
+  WD_FILTERS.forEach(function (f) { fw.appendChild(chipBtn(f, W.filters.indexOf(f) !== -1, function () {
+    var i = W.filters.indexOf(f); if (i === -1) W.filters.push(f); else W.filters.splice(i, 1); openWaterFilters(); })); });
+}
+function wdActive() { return wdS().devices.filter(function (d) { return d.enabled; }); }
+function wdTab(tab) {
+  var W = wdS(); W.tab = tab;
+  ['daily', 'maint', 'quality', 'set'].forEach(function (t) {
+    document.getElementById('wd-tab-' + t).classList.toggle('active', t === tab);
+    document.getElementById('wd-p-' + t).style.display = t === tab ? '' : 'none';
+  });
+  var none = tab !== 'set' && !wdActive().length;
+  document.getElementById('wd-nodev').style.display = none ? '' : 'none';
+  if (none) document.getElementById('wd-p-' + tab).style.display = 'none';
+  if (tab === 'set') renderWaterDevices(); else { wdRenderDevChips(tab); if (tab === 'quality') wdJudge(); }
+}
+function wdDone(tab, id) {
+  var S = wdS().status; if (!S) return false;
+  var x = (S.devices || []).filter(function (d) { return d.id === id; })[0]; if (!x) return false;
+  return tab === 'daily' ? x.daily : tab === 'maint' ? x.maint : x.quality;
+}
+function wdRenderDevChips(tab) {
+  var W = wdS(), wrap = document.getElementById('wd-' + tab + '-dev'); if (!wrap) return;
+  var list = wdActive();
+  if (!W.pick[tab] || !list.some(function (d) { return d['設備ID'] === W.pick[tab]; })) W.pick[tab] = list[0] ? list[0]['設備ID'] : '';
+  wrap.innerHTML = '';
+  list.forEach(function (d) {
+    var lb = (wdDone(tab, d['設備ID']) ? '✓ ' : '') + d['設備名稱'] + (d['放置位置'] ? '・' + d['放置位置'] : '');
+    wrap.appendChild(chipBtn(lb, W.pick[tab] === d['設備ID'], function () { W.pick[tab] = d['設備ID']; wdRenderDevChips(tab); if (tab === 'quality') wdJudge(); }));
+  });
+}
+function wdNum(v) {
+  var s = String(v || '').trim(); if (!s) return null;
+  if (/^(未檢出|ND|n\.?d\.?)$/i.test(s)) return 0;
+  var m = s.replace(/[<＜≦≤]/g, '').match(/-?\d+(\.\d+)?/); return m ? Number(m[0]) : NaN;
+}
+function wdJudge() {
+  var W = wdS(), dv = wdActive().filter(function (d) { return d['設備ID'] === W.pick.quality; })[0];
+  var tap = !dv || dv['水源類別'] !== '非自來水';
+  document.getElementById('wd-q-ni-hint').textContent = 'mg/L，標準 ≤ 10；' + (tap ? '自來水免填' : '非自來水必填');
+  document.getElementById('wd-q-ar-hint').textContent = 'mg/L，標準 ≤ 0.05；' + (tap ? '自來水免填' : '非自來水必填');
+  var co = wdNum(document.getElementById('wd-q-co').value), ni = wdNum(document.getElementById('wd-q-ni').value), ar = wdNum(document.getElementById('wd-q-ar').value);
+  var el = document.getElementById('wd-q-judge');
+  if (co === null) { el.textContent = ''; el.className = 'wd-judge'; return; }
+  var bad = [];
+  if (isNaN(co) || co > 6.0) bad.push('大腸桿菌群');
+  if (ni !== null && (isNaN(ni) || ni > 10)) bad.push('硝酸鹽氮');
+  if (ar !== null && (isNaN(ar) || ar > 0.05)) bad.push('砷');
+  el.className = 'wd-judge ' + (bad.length ? 'bad' : 'ok');
+  el.textContent = bad.length ? '⚠️ 不符合標準：' + bad.join('、') + ' 超標（請停止供水並通知廠商）' : '✅ 符合標準';
+}
+async function submitWater(tab) {
+  var W = wdS(), id = W.pick[tab];
+  if (!id) { toast('請選擇設備', true); return; }
+  var g = function (x) { return document.getElementById(x); };
+  var p = { action: 'water', op: tab, deviceId: id };
+  if (tab === 'daily') {
+    p.date = fromInputDate(g('wd-d-date').value); p.a = g('wd-d-a').checked; p.b = g('wd-d-b').checked; p.c = g('wd-d-c').checked; p.note = g('wd-d-note').value.trim();
+    if (!(p.a || p.b || p.c)) { toast('請至少勾選一項清潔項目', true); return; }
+  } else if (tab === 'maint') {
+    p.date = fromInputDate(g('wd-m-date').value); p.patrol = g('wd-m-patrol').checked; p.filters = W.filters.slice(); p.wash = g('wd-m-wash').checked;
+    p.other = g('wd-m-other').value.trim(); p.tech = g('wd-m-tech').value.trim(); p.note = g('wd-m-note').value.trim();
+    if (!p.tech) { toast('請填寫維護人員', true); return; }
+  } else {
+    p.date = fromInputDate(g('wd-q-date').value); p.coliform = g('wd-q-co').value.trim(); p.nitrate = g('wd-q-ni').value.trim(); p.arsenic = g('wd-q-ar').value.trim();
+    p.lab = g('wd-q-lab').value.trim(); p.note = g('wd-q-note').value.trim(); p.photo = state.photos.water || '';
+    if (!p.coliform) { toast('請填寫大腸桿菌群數值', true); return; }
+    if (!p.lab) { toast('請填寫檢驗測定單位', true); return; }
+  }
+  busy(true);
+  try {
+    var res = await api(p);
+    busy(false);
+    if (!res.ok) { toast(res.message || '送出失敗', true); return; }
+    var dv = wdActive().filter(function (d) { return d['設備ID'] === id; })[0] || {};
+    toast(tab === 'quality' ? (res.pass ? '✅ 已登記，水質符合標準' : '⚠️ 已登記：' + res.bad.join('、') + ' 超標，請停止供水並通知廠商') : '✅ 已登記：' + (dv['設備名稱'] || ''));
+    if (tab === 'daily') { g('wd-d-note').value = ''; ['wd-d-a', 'wd-d-b', 'wd-d-c'].forEach(function (x) { g(x).checked = true; }); }
+    if (tab === 'maint') { ['wd-m-other', 'wd-m-note'].forEach(function (x) { g(x).value = ''; }); W.filters = []; openWaterFilters(); }
+    if (tab === 'quality') { ['wd-q-co', 'wd-q-ni', 'wd-q-ar', 'wd-q-note'].forEach(function (x) { g(x).value = ''; }); clearPhoto('water'); wdJudge(); }
+    try { var st = await api({ action: 'water', op: 'status' }); if (st.ok) W.status = st; } catch (e) {}
+    var list = wdActive(), next = list.filter(function (d) { return !wdDone(tab, d['設備ID']); })[0];
+    if (next) W.pick[tab] = next['設備ID'];
+    wdRenderDevChips(tab);
+    afterSubmit();
+    var box = document.getElementById(RECENT_BOX['water_' + tab]); if (box && box.style.display === 'block') loadRecent('water_' + tab);
+  } catch (e) { busy(false); toast('連線失敗，請再試一次', true); }
+}
+function renderWaterDevices() {
+  var W = wdS(), box = document.getElementById('wd-set-list');
+  box.innerHTML = W.devices.length ? W.devices.map(function (d, i) {
+    return '<div class="wd-dev" onclick="wdEditDevice(' + i + ')" style="cursor:pointer' + (d.enabled ? '' : ';opacity:.55') + '"><div class="nm">🚰 ' + esc(d['設備名稱']) + (d.enabled ? '' : '（停用）')
+      + '<small>' + esc(d['設備ID']) + '・' + esc(d['部門']) + '・' + esc(d['水源類別']) + (d['放置位置'] ? '・' + esc(d['放置位置']) : '') + (d['維護廠商'] ? '・' + esc(d['維護廠商']) : '') + '</small></div><span style="color:var(--accent)">✏️</span></div>';
+  }).join('') : '<p style="color:var(--ink-soft)">還沒有設備</p>';
+}
+function wdEditDevice(i) {
+  var W = wdS(), d = i >= 0 ? W.devices[i] : null;
+  W.editId = d ? d['設備ID'] : '';
+  W.sDept = d ? d['部門'] : defaultDept(); W.sSrc = d ? d['水源類別'] : '自來水'; W.sEn = d ? (d.enabled ? '啟用' : '停用') : '啟用';
+  document.getElementById('wd-set-title').textContent = d ? '修改設備：' + d['設備ID'] : '新增設備';
+  var m = { 'wd-s-name': '設備名稱', 'wd-s-loc': '放置位置', 'wd-s-unit': '設置單位', 'wd-s-owner': '設備負責人', 'wd-s-mgr': '設備管理人', 'wd-s-tel': '連絡電話', 'wd-s-vendor': '維護廠商', 'wd-s-vtel': '廠商電話' };
+  Object.keys(m).forEach(function (k) { document.getElementById(k).value = d ? (d[m[k]] || '') : ''; });
+  var chips = function (el, opts, key) { var w = document.getElementById(el); w.innerHTML = ''; opts.forEach(function (o) { w.appendChild(chipBtn(o, W[key] === o, function () { W[key] = o; chips(el, opts, key); })); }); };
+  chips('wd-s-dept', ['托嬰部', '幼兒部'], 'sDept'); chips('wd-s-src', ['自來水', '非自來水'], 'sSrc'); chips('wd-s-en', ['啟用', '停用'], 'sEn');
+  var f = document.getElementById('wd-set-form'); f.style.display = 'block';
+  if (f.scrollIntoView) f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+async function saveWaterDevice() {
+  var W = wdS(), g = function (x) { return document.getElementById(x).value.trim(); };
+  var dev = { '設備ID': W.editId || '', '設備名稱': g('wd-s-name'), '放置位置': g('wd-s-loc'), '部門': W.sDept, '水源類別': W.sSrc,
+    '設置單位': g('wd-s-unit'), '設備負責人': g('wd-s-owner'), '設備管理人': g('wd-s-mgr'), '連絡電話': g('wd-s-tel'),
+    '維護廠商': g('wd-s-vendor'), '廠商電話': g('wd-s-vtel'), '啟用': W.sEn === '停用' ? '否' : '是' };
+  if (!dev['設備名稱']) { toast('請填寫設備名稱', true); return; }
+  busy(true);
+  try {
+    var res = await api({ action: 'water', op: 'saveDevice', device: dev });
+    busy(false);
+    if (!res.ok) { toast(res.message || '儲存失敗', true); return; }
+    toast('✅ 已儲存設備 ' + res.id);
+    document.getElementById('wd-set-form').style.display = 'none';
+    var r2 = await api({ action: 'water', op: 'devices' }); if (r2.ok) W.devices = r2.devices || [];
+    var xs = document.getElementById('wd-x-dev');
+    xs.innerHTML = W.devices.map(function (d) { return '<option value="' + esc(d['設備ID']) + '">' + esc(d['設備名稱']) + (d['放置位置'] ? '（' + esc(d['放置位置']) + '）' : '') + '</option>'; }).join('');
+    renderWaterDevices();
+    loadWaterStatus();
+  } catch (e) { busy(false); toast('連線失敗，請再試一次', true); }
+}
+async function loadWaterStatus() {
+  try {
+    var res = await api({ action: 'water', op: 'status' });
+    if (!res.ok) return;
+    var d = res.devices || [], n = d.length;
+    if (!n) { setSt('st-water', 'na', '尚未設定飲水設備'); return; }
+    var a = d.filter(function (x) { return x.daily; }).length, b = d.filter(function (x) { return x.maint; }).length;
+    var c = d.filter(function (x) { return x.quality; }).length, bad = d.filter(function (x) { return x.qualityBad; }).length;
+    setSt('st-water', bad ? 'todo' : (a === n ? (b === n && c === n ? 'ok' : 'part') : (a ? 'part' : 'todo')),
+      '今日清潔 ' + a + '/' + n + '・本月維護 ' + b + '/' + n + '・本季水質 ' + c + '/' + n + (bad ? '・⚠️ 水質不合格 ' + bad + ' 台' : ''));
+  } catch (e) {}
+}
+async function exportWater() {
+  var id = document.getElementById('wd-x-dev').value, m = document.getElementById('wd-x-month').value;
+  if (!id) { toast('請選擇設備', true); return; }
+  if (!m) { toast('請選擇月份', true); return; }
+  busy(true);
+  try {
+    await loadSheetJs();
+    var res = await api({ action: 'water', op: 'sheet', deviceId: id, month: m });
+    busy(false);
+    if (!res.ok) { toast(res.message || '匯出失敗', true); return; }
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, wdDailyWs(res, m), '每日清潔');
+    XLSX.utils.book_append_sheet(wb, wdMaintWs(res, m), '維護及水質檢驗');
+    XLSX.writeFile(wb, '飲用水設備紀錄_' + res.device['設備名稱'] + '_' + m.replace('-', '') + '.xlsx');
+    toast('✅ 已匯出');
+  } catch (e) { busy(false); toast('匯出失敗：' + (e.message || e), true); }
+}
+function wdStyle(ws, aoa, n, tableFrom, tableTo, titleRows) {
+  var thin = { style: 'thin', color: { rgb: '555555' } }, box = { top: thin, bottom: thin, left: thin, right: thin };
+  for (var R = 0; R < aoa.length; R++) for (var C = 0; C < n; C++) {
+    var ref = XLSX.utils.encode_cell({ r: R, c: C });
+    if (!ws[ref]) ws[ref] = { t: 's', v: '' };
+    var st = { font: { name: 'PMingLiU', sz: 11 }, alignment: { vertical: 'center', horizontal: 'center', wrapText: true } };
+    if (titleRows.indexOf(R) !== -1) st.font = { name: 'PMingLiU', sz: 15, bold: true };
+    else if (R >= tableFrom && R <= tableTo) st.border = box;
+    else st.alignment = { vertical: 'center', horizontal: 'left', wrapText: true };
+    ws[ref].s = st;
+  }
+}
+function wdRoc(d) { var p = String(d || '').split('/'); return p.length === 3 ? (Number(p[0]) - 1911) + '年' + Number(p[1]) + '月' + Number(p[2]) + '日' : d; }
+function wdDailyWs(res, m) {
+  var dv = res.device, y = Number(m.slice(0, 4)), mo = Number(m.slice(5, 7)), days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  var aoa = [], merges = [], n = 5;
+  aoa.push(['每日水質設備清潔紀錄表', '', '', '', '']); merges.push({ s: { r: 0, c: 0 }, e: { r: 0, c: 4 } });
+  aoa.push(['執行月份：' + (y - 1911) + ' 年 ' + mo + ' 月　｜　區域／設備名稱：' + dv['設備名稱'] + (dv['放置位置'] ? '（' + dv['放置位置'] + '）' : ''), '', '', '', '']); merges.push({ s: { r: 1, c: 0 }, e: { r: 1, c: 4 } });
+  aoa.push(['日期', '排水區／雜物清理', '機殼外觀擦拭整潔', '出水口周邊污漬與水垢擦拭', '核章／簽名']);
+  var by = {};
+  (res.daily || []).forEach(function (r) { var dd = Number(r._d.slice(8, 10)); if (!by[dd]) by[dd] = r; else { ['排水區雜物清理', '機殼外觀擦拭整潔', '出水口污漬水垢擦拭'].forEach(function (k) { if (r[k] === '✓') by[dd][k] = '✓'; }); if (by[dd]['清潔人員'].indexOf(r['清潔人員']) === -1) by[dd]['清潔人員'] += '、' + r['清潔人員']; } });
+  for (var dd = 1; dd <= days; dd++) {
+    var r = by[dd], v = function (k) { return r && r[k] === '✓' ? '✓' : ''; };
+    aoa.push([('0' + dd).slice(-2), v('排水區雜物清理'), v('機殼外觀擦拭整潔'), v('出水口污漬水垢擦拭'), r ? r['清潔人員'] : '']);
+  }
+  var end = aoa.length - 1;
+  var ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!merges'] = merges; ws['!cols'] = [8, 20, 20, 26, 16].map(function (w) { return { wch: w }; });
+  ws['!rows'] = [{ hpt: 28 }, { hpt: 20 }, { hpt: 32 }];
+  wdStyle(ws, aoa, n, 2, end, [0]);
+  for (var c = 0; c < n; c++) { var ref = XLSX.utils.encode_cell({ r: 2, c: c }); ws[ref].s.font = { name: 'PMingLiU', sz: 11, bold: true, color: { rgb: 'FFFFFF' } }; ws[ref].s.fill = { patternType: 'solid', fgColor: { rgb: '2F4A68' } }; }
+  ws['A2'].s.alignment = { horizontal: 'right', vertical: 'center' };
+  return ws;
+}
+function wdMaintWs(res, m) {
+  var dv = res.device, aoa = [], merges = [], n = 8;
+  var blank = function () { var a = []; for (var i = 0; i < n; i++) a.push(''); return a; };
+  var row = function (arr) { var a = blank(); arr.forEach(function (v, i) { a[i] = v; }); aoa.push(a); return aoa.length - 1; };
+  var mg = function (r, c1, c2) { merges.push({ s: { r: r, c: c1 }, e: { r: r, c: c2 } }); };
+  mg(row(['飲用水設備水質檢驗及設備維護記錄表']), 0, n - 1);
+  [['設備設置單位', dv['設置單位']], ['設備負責人', dv['設備負責人']], ['連絡電話', dv['連絡電話']], ['設備管理人', dv['設備管理人']],
+    ['設備名稱／位置', dv['設備名稱'] + (dv['放置位置'] ? '（' + dv['放置位置'] + '）' : '')], ['水源類別', dv['水源類別']],
+    ['維護廠商', (dv['維護廠商'] || '') + (dv['廠商電話'] ? '　' + dv['廠商電話'] : '')]].forEach(function (x) { var r = row([x[0] + '：', x[1] || '']); mg(r, 1, n - 1); });
+  var t1 = row(['一、設備維護記錄（' + m.slice(0, 4) + ' 年）']); mg(t1, 0, n - 1);
+  var h1 = row(['維護日期', '巡檢', '濾芯更換', '', '設備清洗', '其他', '維護人員', '備註']); mg(h1, 2, 3);
+  var f1 = aoa.length;
+  (res.maint || []).forEach(function (r) { var x = row([wdRoc(r._d), r['巡檢'] === '✓' ? '☑' : '☐', r['濾芯更換'] || '', '', r['設備清洗'] === '✓' ? '☑' : '☐', r['其他'], r['維護人員'], r['備註']]); mg(x, 2, 3); });
+  for (var k = (res.maint || []).length; k < 6; k++) { var x2 = row(['　年　月　日', '☐', '', '', '☐', '', '', '']); mg(x2, 2, 3); }
+  var e1 = aoa.length - 1;
+  row(['註：1. 設備維護記錄應註明清洗、更換之詳細內容（如：更換濾芯、管線清洗等）。2. 本表請置於飲用水設備明顯處。']); mg(aoa.length - 1, 0, n - 1);
+  var t2 = row(['二、水質檢驗記錄（' + m.slice(0, 4) + ' 年）']); mg(t2, 0, n - 1);
+  var h2 = row(['檢驗日期', '大腸桿菌群\n標準 6.0 MPN/100mL', '硝酸鹽氮\n標準 10 mg/L', '砷\n標準 0.05 mg/L', '檢驗測定單位', '是否符合標準', '備註', '']); mg(h2, 6, 7);
+  var f2 = h2;
+  (res.quality || []).forEach(function (r) { var x = row([wdRoc(r._d), r['大腸桿菌群(MPN/100mL)'], r['硝酸鹽氮(mg/L)'] || (dv['水源類別'] === '自來水' ? '—' : ''), r['砷(mg/L)'] || (dv['水源類別'] === '自來水' ? '—' : ''), r['檢驗測定單位'], r['是否符合標準'], r['備註'], '']); mg(x, 6, 7); });
+  for (var q = (res.quality || []).length; q < 4; q++) { var x3 = row(['　年　月　日', '', '', '', '', '☐是 ☐否', '', '']); mg(x3, 6, 7); }
+  var e2 = aoa.length - 1;
+  ['註：1. 接用自來水者，每次應檢驗大腸桿菌群。', '2. 非接用自來水者，處理後水質，每次應檢驗大腸桿菌群；其水源每次應檢驗硝酸鹽氮及砷。', '3. 請將水質檢驗數據填入本表，並將原始檢驗報告存查。']
+    .forEach(function (t) { mg(row([t]), 0, n - 1); });
+  var ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!merges'] = merges; ws['!cols'] = [15, 14, 12, 12, 16, 16, 12, 14].map(function (w) { return { wch: w }; });
+  wdStyle(ws, aoa, n, 0, -1, [0]);
+  var thin = { style: 'thin', color: { rgb: '555555' } }, box = { top: thin, bottom: thin, left: thin, right: thin };
+  [[h1, e1], [h2, e2]].forEach(function (rg) {
+    for (var R = rg[0]; R <= rg[1]; R++) for (var C = 0; C < n; C++) {
+      var ref = XLSX.utils.encode_cell({ r: R, c: C }); ws[ref].s.border = box; ws[ref].s.alignment = { vertical: 'center', horizontal: 'center', wrapText: true };
+      if (R === rg[0]) { ws[ref].s.font = { name: 'PMingLiU', sz: 11, bold: true }; ws[ref].s.fill = { patternType: 'solid', fgColor: { rgb: 'EDEDED' } }; }
+      if (/^否/.test(String(ws[ref].v))) ws[ref].s.font = { name: 'PMingLiU', sz: 11, bold: true, color: { rgb: 'B84A2F' } };
+    }
+  });
+  [t1, t2].forEach(function (r) { var ref = XLSX.utils.encode_cell({ r: r, c: 0 }); ws[ref].s.font = { name: 'PMingLiU', sz: 12, bold: true }; });
+  var rows = []; for (var i = 0; i < aoa.length; i++) rows.push({ hpt: i === h2 ? 34 : 22 }); rows[0] = { hpt: 30 }; ws['!rows'] = rows;
+  return ws;
+}
+
 async function loadToyCheckStatus() { // v4.33：本季（托嬰部首頁）定期檢核狀態
   try {
     var res = await api({ action: 'assetCount', op: 'history', kind: '定期檢核' });
@@ -4516,6 +4905,7 @@ async function loadCompliance() {
     loadHandoverStatus();
     loadSignPending();
     loadToyCheckStatus();
+    loadWaterStatus();
   } catch (e) {
     document.getElementById('comp-note').textContent = '進度讀取失敗，請下拉重新整理';
   }
@@ -5568,7 +5958,8 @@ var RECENT_BOX = {
   fridge: 'fridge-recent', cleaning: 'cleaning-recent', toy: 'toy-recent', cctv: 'cctv-recent',
   cctvWeekly: 'cctvw-recent', sample: 'sample-recent', light: 'light-recent', pest: 'pest-recent',
   infection: 'infection-recent', finance: 'finance-recent', rotation: 'rotation-recent', firstaid: 'firstaid-recent',
-  books: 'books-recent', visitor: 'visitor-recent'
+  books: 'books-recent', visitor: 'visitor-recent',
+  water_daily: 'water_daily-recent', water_maint: 'water_maint-recent', water_quality: 'water_quality-recent'
 };
 state.recent = {};
 state.edit = null;
