@@ -1908,6 +1908,7 @@ body.manage-mode .manage-box{display:block}
  * v3.1：教玩具輪替紀錄（每班每月；財產清冊挑選＋自製教具、更換前後照片）
  * v3.2：急救箱 15 項耗材檢核（每月；原在合規台表單，改由表格中心填寫、合規台讀取 FirstAid_Check）
  * v3.4：消毒水濃度改為 漂白水 1000／5000ppm、次氯酸水 中濃度 100ppm
+ * v4.35：飲用水設備部門新增「補習班部」（後端 Water.gs v1.1）
  * v4.34：新增「飲用水設備水質檢驗及設備清潔維護紀錄」（每日清潔／定期維護／水質檢驗／設備設定；匯出紙本格式；後端 Water.gs v1.0、Edit.gs v1.5、Export.gs v1.4）
  * v4.33：「財產檢修紀錄」移到「04 每季」，卡片顯示本季定期檢核狀態
  * v4.32：財產清冊「盤點」改逐筆 留存／淘汰（淘汰→清冊狀態淘汰＋淘汰日期）；原 ✓△✗ 移到「財產檢修紀錄」成為「定期檢核」分頁：△→帶到檢修登記填細項與追蹤、✗→淘汰＋淘汰日期；瀏覽清冊顯示淘汰日期（後端 AssetCount.gs v1.1）
@@ -3542,7 +3543,7 @@ async function openWater() {
     var st = await api({ action: 'water', op: 'status' });
     busy(false);
     if (!res.ok) { toast(res.error === 'UNKNOWN_ACTION' ? '後端尚未更新（Water.gs），請先部署新版本' : (res.message || '讀取失敗'), true); return; }
-    W.devices = res.devices || []; W.canManage = !!res.canManage; W.status = st.ok ? st : null;
+    W.devices = res.devices || []; W.canManage = !!res.canManage; if (res.depts) W.depts = res.depts; W.status = st.ok ? st : null;
   } catch (e) { busy(false); toast('連線失敗，請再試一次', true); return; }
   document.getElementById('wd-tab-set').style.display = W.canManage ? '' : 'none';
   document.getElementById('wd-nodev-tip').textContent = W.canManage ? '請到「⚙️ 設備」新增飲水機' : '請園長／主任到「⚙️ 設備」新增';
@@ -3656,7 +3657,7 @@ function wdEditDevice(i) {
   var m = { 'wd-s-name': '設備名稱', 'wd-s-loc': '放置位置', 'wd-s-unit': '設置單位', 'wd-s-owner': '設備負責人', 'wd-s-mgr': '設備管理人', 'wd-s-tel': '連絡電話', 'wd-s-vendor': '維護廠商', 'wd-s-vtel': '廠商電話' };
   Object.keys(m).forEach(function (k) { document.getElementById(k).value = d ? (d[m[k]] || '') : ''; });
   var chips = function (el, opts, key) { var w = document.getElementById(el); w.innerHTML = ''; opts.forEach(function (o) { w.appendChild(chipBtn(o, W[key] === o, function () { W[key] = o; chips(el, opts, key); })); }); };
-  chips('wd-s-dept', ['托嬰部', '幼兒部'], 'sDept'); chips('wd-s-src', ['自來水', '非自來水'], 'sSrc'); chips('wd-s-en', ['啟用', '停用'], 'sEn');
+  chips('wd-s-dept', wdS().depts || ['托嬰部', '幼兒部', '補習班部'], 'sDept'); chips('wd-s-src', ['自來水', '非自來水'], 'sSrc'); chips('wd-s-en', ['啟用', '停用'], 'sEn');
   var f = document.getElementById('wd-set-form'); f.style.display = 'block';
   if (f.scrollIntoView) f.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
