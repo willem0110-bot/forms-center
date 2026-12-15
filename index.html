@@ -1497,7 +1497,7 @@ body.manage-mode .manage-box{display:block}
       <div class="field" style="margin-top:6px"><label>濾芯更換<span class="hint">可複選，沒換就不選</span></label><div class="chips" id="wd-m-filters"></div></div>
       <label class="wd-chk"><input type="checkbox" id="wd-m-wash" checked>設備清洗</label>
       <div class="field" style="margin-top:6px"><label>其他<span class="hint">選填，例如管線清洗、更換零件</span></label><input type="text" id="wd-m-other" maxlength="200"></div>
-      <div class="field"><label>維護人員<span class="hint">廠商技師姓名</span></label><input type="text" id="wd-m-tech" maxlength="30" placeholder="例如：盧淑芬"></div>
+      <div class="field"><label>維護人員<span class="hint">園內或廠商人員，預設帶入登記人，廠商來時請改填</span></label><input type="text" id="wd-m-tech" maxlength="30" placeholder="園內或廠商人員姓名"></div>
       <div class="field"><label>備註<span class="hint">選填</span></label><input type="text" id="wd-m-note" maxlength="300"></div>
       <button class="submit-btn" onclick="submitWater('maint')">送出定期維護</button>
       <button class="secondary-btn" onclick="loadRecent('water_maint')">📋 查看近期紀錄</button>
@@ -1908,6 +1908,7 @@ body.manage-mode .manage-box{display:block}
  * v3.1：教玩具輪替紀錄（每班每月；財產清冊挑選＋自製教具、更換前後照片）
  * v3.2：急救箱 15 項耗材檢核（每月；原在合規台表單，改由表格中心填寫、合規台讀取 FirstAid_Check）
  * v3.4：消毒水濃度改為 漂白水 1000／5000ppm、次氯酸水 中濃度 100ppm
+ * v4.36：飲用水定期維護「維護人員」提示改為園內或廠商人員，預設帶入登入者姓名
  * v4.35：飲用水設備部門新增「補習班部」（後端 Water.gs v1.1）
  * v4.34：新增「飲用水設備水質檢驗及設備清潔維護紀錄」（每日清潔／定期維護／水質檢驗／設備設定；匯出紙本格式；後端 Water.gs v1.0、Edit.gs v1.5、Export.gs v1.4）
  * v4.33：「財產檢修紀錄」移到「04 每季」，卡片顯示本季定期檢核狀態
@@ -3536,6 +3537,7 @@ async function openWater() {
   var W = wdS(), t = vsYmd(0);
   ['wd-d-date', 'wd-m-date', 'wd-q-date'].forEach(function (id) { var e = document.getElementById(id); if (!e.value) e.value = t; });
   var xm = document.getElementById('wd-x-month'); if (!xm.value) xm.value = t.slice(0, 7);
+  var tech = document.getElementById('wd-m-tech'); if (!tech.value && state.user && state.user.name) tech.value = state.user.name;
   openForm('water');
   busy(true);
   try {
