@@ -1908,6 +1908,7 @@ body.manage-mode .manage-box{display:block}
  * v3.1：教玩具輪替紀錄（每班每月；財產清冊挑選＋自製教具、更換前後照片）
  * v3.2：急救箱 15 項耗材檢核（每月；原在合規台表單，改由表格中心填寫、合規台讀取 FirstAid_Check）
  * v3.4：消毒水濃度改為 漂白水 1000／5000ppm、次氯酸水 中濃度 100ppm
+ * v4.38：監視器查閱時段改每 10 分鐘一格，選開始時間後結束時間自動帶 +10 分（可再改）
  * v4.37：NFC／網址直達飲用水設備：?water=WD001（可加 &tab=daily|maint|quality），未登入時先存起來登入後再跳
  * v4.36：飲用水定期維護「維護人員」提示改為園內或廠商人員，預設帶入登入者姓名
  * v4.35：飲用水設備部門新增「補習班部」（後端 Water.gs v1.1）
@@ -4286,14 +4287,14 @@ function initCctvPeriod(force) {
   var s = document.getElementById('cctv-pstart'), e = document.getElementById('cctv-pend');
   if (!s.options.length) {
     var opts = '<option value="">開始時間</option>';
-    for (var m = 0; m < 24 * 60; m += 30) {
+    for (var m = 0; m < 24 * 60; m += 10) {
       var t = ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + (m % 60)).slice(-2);
       opts += '<option value="' + t + '">' + t + '</option>';
     }
     s.innerHTML = opts;
     e.innerHTML = opts.replace('開始時間', '結束時間');
     s.onchange = function () {
-      if (s.value && (!e.value || e.value <= s.value)) e.selectedIndex = Math.min(s.selectedIndex + 1, e.options.length - 1);
+      if (s.value) e.selectedIndex = Math.min(s.selectedIndex + 1, e.options.length - 1);
     };
   }
   var d = document.getElementById('cctv-pdate');
