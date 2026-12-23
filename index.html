@@ -1908,6 +1908,7 @@ body.manage-mode .manage-box{display:block}
  * v3.1：教玩具輪替紀錄（每班每月；財產清冊挑選＋自製教具、更換前後照片）
  * v3.2：急救箱 15 項耗材檢核（每月；原在合規台表單，改由表格中心填寫、合規台讀取 FirstAid_Check）
  * v3.4：消毒水濃度改為 漂白水 1000／5000ppm、次氯酸水 中濃度 100ppm
+ * v5.1：紀錄日期／月份不能選未來（後台同步擋下，園長／主任也一樣）；請假起訖、效期、購置日期不受限
  * v5.0：後台由試算表改為 Supabase（forms-api），登入改用 LINE 憑證由伺服器驗證；畫面、表單規則與權限不變；照片仍存園長雲端硬碟，紀錄自動寫回原試算表備份
  * v4.38：監視器查閱時段改每 10 分鐘一格，選開始時間後結束時間自動帶 +10 分（可再改）
  * v4.37：NFC／網址直達飲用水設備：?water=WD001（可加 &tab=daily|maint|quality），未登入時先存起來登入後再跳
@@ -1959,7 +1960,7 @@ body.manage-mode .manage-box{display:block}
  *   升級：冰箱班次＋母乳專區、清潔每日／每週＋濃度＋砧板照片＋紫外線時數
  *   唯讀：行政／教保會議（園務簽核）、下月菜單（托嬰日誌公告）
  * ============================================================ */
-var FRONTEND_VERSION = 'v5.0'; // v5.0：後台改用 Supabase，登入改由 LINE 憑證驗證
+var FRONTEND_VERSION = 'v5.1'; // v5.0：後台改用 Supabase，登入改由 LINE 憑證驗證
 var COMP_DEPT = '托嬰部'; // 首頁完成度顯示的部門
 var LIFF_ID = '2009933933-IbeAZQgL';
 var API = 'https://wnesxrdcbshphnmctfxz.supabase.co/functions/v1/forms-api?forceFunctionRegion=ap-southeast-1';
@@ -2169,8 +2170,28 @@ function relogin_() {
   return true;
 }
 
+/* ---------- v5.1：紀錄日期不能選未來（手機日期選單可能忽略 max，所以選完再檢查一次；後台也會擋） ---------- */
+var PAST_ONLY = ['fridge-date', 'clean-date', 'toy-date', 'cctv-date', 'cctv-pdate', 'cctvw-date', 'cctvw-s1', 'cctvw-s2', 'cctvw-s3',
+  'sample-date', 'light-date', 'pest-date', 'wd-d-date', 'wd-m-date', 'wd-q-date', 'fa-date', 'rot-date', 'bk-date', 'ck-date', 'ac-date',
+  'fa-month', 'inf-month', 'fin-month'];
+function todayTaipei_() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
+function pastOnly_(el) {
+  if (!el) return;
+  el.max = el.type === 'month' ? todayTaipei_().slice(0, 7) : todayTaipei_();
+  if (el.pastOnly) return;
+  el.pastOnly = true;
+  el.addEventListener('change', function () {
+    var t = todayTaipei_(), max = el.type === 'month' ? t.slice(0, 7) : t;
+    if (!el.value || el.value <= max) return;
+    el.value = max;
+    toast(el.type === 'month' ? '不能選未來的月份，已改回這個月' : '不能選未來的日期，已改回今天', true);
+  }, true);
+}
+function pastOnlyAll_() { PAST_ONLY.forEach(function (id) { pastOnly_(document.getElementById(id)); }); }
+
 /* ---------- 畫面切換 ---------- */
 function openForm(name) {
+  pastOnlyAll_();
   document.getElementById('home').style.display = 'none';
   document.getElementById('view-' + name).style.display = 'block';
   window.scrollTo(0, 0);
@@ -6173,6 +6194,7 @@ function openEdit(form, row) {
       el.type = { date: 'date', month: 'month', time: 'time', number: 'number' }[f.type] || 'text';
       if (f.type === 'number') { el.inputMode = 'decimal'; el.min = '0'; el.step = 'any'; }
       el.value = f.type === 'date' ? edInputDate(v) : f.type === 'month' ? toInputMonth(v) : f.type === 'time' ? toInputTime(v) : v;
+      if (f.type === 'date' || f.type === 'month') pastOnly_(el);
     }
     el.id = id;
     state.edit.orig[f.h] = el.value;
