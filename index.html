@@ -1908,6 +1908,7 @@ body.manage-mode .manage-box{display:block}
  * v3.1：教玩具輪替紀錄（每班每月；財產清冊挑選＋自製教具、更換前後照片）
  * v3.2：急救箱 15 項耗材檢核（每月；原在合規台表單，改由表格中心填寫、合規台讀取 FirstAid_Check）
  * v3.4：消毒水濃度改為 漂白水 1000／5000ppm、次氯酸水 中濃度 100ppm
+ * v5.0：後台由試算表改為 Supabase（forms-api），登入改用 LINE 憑證由伺服器驗證；畫面、表單規則與權限不變；照片仍存園長雲端硬碟，紀錄自動寫回原試算表備份
  * v4.38：監視器查閱時段改每 10 分鐘一格，選開始時間後結束時間自動帶 +10 分（可再改）
  * v4.37：NFC／網址直達飲用水設備：?water=WD001（可加 &tab=daily|maint|quality），未登入時先存起來登入後再跳
  * v4.36：飲用水定期維護「維護人員」提示改為園內或廠商人員，預設帶入登入者姓名
@@ -1958,10 +1959,10 @@ body.manage-mode .manage-box{display:block}
  *   升級：冰箱班次＋母乳專區、清潔每日／每週＋濃度＋砧板照片＋紫外線時數
  *   唯讀：行政／教保會議（園務簽核）、下月菜單（托嬰日誌公告）
  * ============================================================ */
-var FRONTEND_VERSION = 'v3.4.1';
+var FRONTEND_VERSION = 'v5.0'; // v5.0：後台改用 Supabase，登入改由 LINE 憑證驗證
 var COMP_DEPT = '托嬰部'; // 首頁完成度顯示的部門
 var LIFF_ID = '2009933933-IbeAZQgL';
-var API = 'https://script.google.com/macros/s/AKfycbzLvST9ap5Ovvyz8m30UJIJSFkZvYYSzQ5kAuOBwcAeT2XiYQFQ-OvetcnQMZqHNxTO7Q/exec';
+var API = 'https://wnesxrdcbshphnmctfxz.supabase.co/functions/v1/forms-api';
 var IDLE_ENABLED = false; // 閒置自動登出開關（2026-10-15 園長要求先關閉；要重新啟用改成 true 即可）
 var IDLE_LIMIT = 10 * 60 * 1000; // 閒置 10 分鐘自動登出
 
@@ -1999,10 +2000,12 @@ async function init() {
     var profile = await liff.getProfile();
     state.uid = profile.userId;
     var res = await api({ action: 'getInitData' });
+    if (res.error === 'AUTH' && relogin_()) return;
     if (!res.ok) {
       showError((res.message || '授權失敗，請聯絡園長開通權限。') + uidHelp_());
       return;
     }
+    try { sessionStorage.removeItem('xa_relogin'); } catch (e) {}
     state.user = res.user;
     state.depts = res.depts || [];
     state.freezerOpts = res.freezerOpts || [];
@@ -2125,14 +2128,45 @@ function toInputDate(s) {
 function fromInputDate(s) { return s ? s.replace(/-/g, '/') : ''; }
 
 /* ---------- API ---------- */
-async function api(payload) {
-  payload.uid = state.uid;
+var apiToken = '', apiLogin = null; // 登入憑證只放記憶體，重新整理或登出就消失
+async function apiPost_(payload) {
   var r = await fetch(API, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain' }, // 避免 CORS 預檢
     body: JSON.stringify(payload)
   });
   return r.json();
+}
+/* 用 LINE 憑證換登入憑證；同時多個請求只換一次 */
+function apiLogin_() {
+  if (!apiLogin) {
+    apiLogin = apiPost_({ action: 'login', accessToken: liff.getAccessToken() || '' })
+      .then(function (r) { apiToken = r.ok ? r.token : ''; return r; })
+      .finally(function () { apiLogin = null; });
+  }
+  return apiLogin;
+}
+async function api(payload) {
+  for (var i = 0; ; i++) {
+    if (!apiToken) {
+      var lg = await apiLogin_();
+      if (!lg.ok) return lg;
+    }
+    payload.token = apiToken;
+    var res = await apiPost_(payload);
+    if (res.error !== 'AUTH' || i > 0) return res;
+    if (apiToken === payload.token) apiToken = ''; // 逾時：重新換一次再送，前一次沒有執行
+  }
+}
+/* 開頁時 LINE 憑證已過期：重新登入一次；5 分鐘內不重複，避免無限轉址 */
+function relogin_() {
+  try {
+    if (Date.now() - Number(sessionStorage.getItem('xa_relogin') || 0) < 5 * 60 * 1000) return false;
+    sessionStorage.setItem('xa_relogin', String(Date.now()));
+    liff.logout();
+  } catch (e) { return false; }
+  liff.login({ redirectUri: location.href.split('#')[0].split('?')[0] });
+  return true;
 }
 
 /* ---------- 畫面切換 ---------- */
@@ -6334,7 +6368,7 @@ function fullLogout(isIdle) {
   try { sessionStorage.clear(); } catch (e) {}
   try { localStorage.clear(); } catch (e) {}
   try { history.replaceState(null, '', location.pathname); } catch (e) {}
-  state.uid = ''; state.user = null;
+  state.uid = ''; state.user = null; apiToken = '';
   if (isIdle) alert('閒置超過 10 分鐘，為保護資料安全已自動登出。');
   location.replace(location.origin + location.pathname);
 }
